@@ -1,0 +1,16 @@
+# Copyright (c) 2026 HP Development Company, L.P.
+# SPDX-License-Identifier: MIT
+#
+version: 1
+name: workspace-common-defaults
+description: >
+  Example common configuration layer -- the lowest-precedence layer in HP Wolf for AI Community Edition's configuration
+  resolution (common -> template or profile -> agent override).
+  Common, harness-agnostic, non-secret settings that should apply to every micro-VM go here. This example only pre-seeds a small welcome note in the
+  guest's home directory (create-if-missing, so it never overwrites a user's own file); replace
+  it with real workspace-wide defaults, or remove this layer entirely, as needed.
+files:
+  - source: SAIL-README.default.txt
+    destination: SAIL-README.txt
+    mode: "0600"
+    policy: create-if-missing

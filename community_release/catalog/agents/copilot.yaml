@@ -1,0 +1,17 @@
+# Copyright (c) 2026 HP Development Company, L.P.
+# SPDX-License-Identifier: MIT
+#
+version: 1
+agent-name: copilot
+display-name: GitHub Copilot CLI
+description: "GitHub Copilot in the terminal: writes and debugs code, and works with GitHub"
+pre-install:
+  apt-packages:
+    - libsecret-1-0
+    - gnome-keyring
+    - seahorse
+agent-install:
+  template: template/github-copilot-npm
+agent-firewall:
+  templates:
+    - template/audit-only

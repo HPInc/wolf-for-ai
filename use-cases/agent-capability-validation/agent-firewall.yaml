@@ -1,0 +1,68 @@
+# Copyright (c) 2026 HP Development Company, L.P.
+# SPDX-License-Identifier: MIT
+version: 3
+description: "Enforcing policy for testing untrusted agent skills, tools, and MCP connectors"
+agent-firewall:
+  id: capability-validation
+  tls-interception:
+    enabled: true
+  routing:
+    uninspected-content-action: block
+
+  egress-policies:
+    - id: validation-llm
+      purpose: model
+      hosts: [api.openai.com]
+      ports: [443]
+      model-routes:
+        - method: POST
+          path: /v1/chat/completions
+          adapter: openai_chat
+
+    # Optional: allow a direct HTTP Model Context Protocol (MCP) server under test.
+    # Omit destination-scopes for a public internet server.
+    # - id: candidate-mcp
+    #   purpose: mcp
+    #   hosts: [mcp-test.internal.example]
+    #   ports: [443]
+    #   destination-scopes: [internal]
+
+    # Optional: allow read-only HTTPS cloning of a candidate repository directly
+    # inside the micro-VM so untrusted files never touch the Windows host.
+    # Replace github.com with the exact Git host for the repository under test.
+    # - id: candidate-repo-host
+    #   purpose: generic
+    #   hosts: [github.com]
+    #   ports: [443]
+
+  guardrails:
+    - id: pii
+      type: regex-pii
+      enabled: true
+      action: sanitize
+      on-unavailable: block
+    - id: injection
+      type: regex-injection
+      enabled: true
+      action: block
+      on-unavailable: block
+      settings:
+        tool-description-actions:
+          exec: block
+    - id: tools
+      type: tool-allowlist
+      enabled: true
+      action: block
+      on-unavailable: block
+      settings:
+        default-action: block
+
+  pipelines:
+    model-outbound: [pii, injection]
+    model-inbound: [pii, injection]
+    tool-outbound: [tools, pii, injection]
+    tool-inbound: [pii, injection]
+
+  logging:
+    forensic:
+      enabled: false

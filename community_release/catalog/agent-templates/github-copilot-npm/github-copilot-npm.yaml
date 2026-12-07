@@ -1,0 +1,30 @@
+# Copyright (c) 2026 HP Development Company, L.P.
+# SPDX-License-Identifier: MIT
+version: 1
+template-id: github-copilot-npm
+display-name: "GitHub Copilot CLI"
+description: >
+  Installs the @github/copilot npm package (GitHub Copilot CLI). The package's bin shim
+  (npm-loader.js, linked as /usr/bin/copilot) launches the native binary shipped in its
+  platform optionalDependency (@github/copilot-linux-x64); the package no longer ships a plain
+  JS bundle (verified live against @github/copilot 1.0.88). `install.env` sets `COPILOT_HOME` to
+  an explicit guest-local state directory (already the effective default in a fresh micro-VM, but set
+  explicitly so a future CLI default change can't silently point it elsewhere). The bundled `configuration/manifest.yaml` transfers a minimal
+  `config.json` directly over SFTP (create-if-missing) that trusts only this guest's own home
+  directory, avoiding the CLI's interactive per-folder trust prompt without guessing any
+  credential, seeds user preferences in `settings.json`, the only file the CLI reads them
+  from since 1.0.93, and seeds an unlocked default GNOME Keyring for sign-in; see that manifest
+  for details. Fresh installs use npm's current stable release. GitHub Copilot CLI can also update
+  itself during use.
+install:
+  method: npm
+  package: "@github/copilot"
+  entry-point: "/usr/bin/copilot"
+  env:
+    COPILOT_HOME: "$HOME/.copilot"
+prerequisites:
+  - libsecret-1-0
+  - gnome-keyring
+  - seahorse
+window:
+  title-format: "{display_name} - {agent_name}"

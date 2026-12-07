@@ -1,0 +1,14 @@
+# Copyright (c) 2026 HP Development Company, L.P.
+# SPDX-License-Identifier: MIT
+version: 1
+agent-name: sub-agent-worker
+display-name: Contained Sub-Agent Worker
+description: "Headless-capable sub-agent micro-VM with scoped LLM and MCP firewall rules"
+vm-border-color: blue
+clipboard-filter: sail.clipboard.filters.deny_all
+agent-folder-default: /home/bromine/worker-task
+agent-install:
+  template: template/hermes
+agent-firewall:
+  templates:
+    - local/sub-agent-worker

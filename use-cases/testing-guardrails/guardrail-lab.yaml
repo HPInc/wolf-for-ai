@@ -1,0 +1,28 @@
+# Copyright (c) 2026 HP Development Company, L.P.
+# SPDX-License-Identifier: MIT
+version: 1
+agent-name: guardrail-lab
+display-name: Guardrail Evaluation Lab
+description: "Contained testbed combining built-in guardrails with a local Python-file guardrail"
+vm-border-color: blue
+clipboard-filter: sail.clipboard.filters.deny_all
+agent-install:
+  template: template/opencode-npm
+agent-firewall:
+  templates:
+    - local/guardrail-benchmark
+  # Appends the workspace python-file guardrail after the guardrails inherited from
+  # local/guardrail-benchmark while keeping its egress-policies intact.
+  guardrails:
+    - id: keyword-check
+      type: python-file
+      enabled: true
+      action: audit
+      on-unavailable: block
+      settings:
+        path: ./guardrails/keyword-check/keyword-check.py
+  pipelines:
+    model-outbound: [keyword-check]
+    model-inbound: [keyword-check]
+    tool-outbound: [keyword-check]
+    tool-inbound: [keyword-check]

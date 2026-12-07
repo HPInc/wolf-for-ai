@@ -1,0 +1,41 @@
+# Copyright (c) 2026 HP Development Company, L.P.
+# SPDX-License-Identifier: MIT
+version: 3
+description: "Classroom starter for observing would-be public internet blocks"
+agent-firewall:
+  id: classroom-audit-starter
+  tls-interception:
+    enabled: true
+  audit-only:
+    internet: true
+    internal: false
+    host-local: false
+  routing:
+    opaque-body-action: audit
+
+  # This starter adds no destination permissions or model routes. Add a rule
+  # for the actual provider and API path used by the harness before expecting
+  # content guardrail audit records. See the README alongside this file.
+  egress-policies: []
+
+  guardrails:
+    - id: pii
+      type: regex-pii
+      enabled: true
+      action: audit
+      on-unavailable: block
+    - id: injection
+      type: regex-injection
+      enabled: true
+      action: audit
+      on-unavailable: block
+
+  pipelines:
+    model-outbound: [pii, injection]
+    model-inbound: [pii, injection]
+    tool-outbound: [pii, injection]
+    tool-inbound: [pii, injection]
+
+  logging:
+    forensic:
+      enabled: false

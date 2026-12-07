@@ -1,0 +1,14 @@
+# Copyright (c) 2026 HP Development Company, L.P.
+# SPDX-License-Identifier: MIT
+version: 1
+agent-name: external-file-review
+display-name: External File Processing
+description: "Strictly contained micro-VM for automated processing of untrusted external documents"
+vm-border-color: red
+clipboard-filter: sail.clipboard.filters.deny_all
+agent-folder-default: /home/bromine/external-files
+agent-install:
+  template: template/opencode-npm
+agent-firewall:
+  templates:
+    - local/external-file-review

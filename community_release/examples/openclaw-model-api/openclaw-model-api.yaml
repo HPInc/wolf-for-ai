@@ -1,0 +1,336 @@
+# Copyright (c) 2026 HP Development Company, L.P.
+# SPDX-License-Identifier: MIT
+#
+# Annotated firewall template: core settings and optional examples.
+# Save as .sail/agent-firewalls/openclaw-model-api/openclaw-model-api.yaml.
+# Select it with local/openclaw-model-api under the agent's agent-firewall.templates.
+#
+# Active: OpenAI Chat Completions, PII, injection and strict tool checks.
+# The empty allowlist blocks recognized executable tool calls in inspected traffic.
+# Add explicit allowed tool names for your workflow.
+# Optional entries are comments. Prepare their files, packages or destinations
+# before removing the outer "# ". Do not enable every example unchanged.
+# Selecting this policy does not choose a model/provider inside the agent.
+#
+# Paths relative to this file:
+# Reference: ../../reference/820-agent-firewall-yaml.md
+# Setup: ../../agent-firewall/README.md
+# Classifiers and packages: ../../agent-firewall/640-guardrails.md
+version: 3
+agent-firewall:
+  id: openclaw-model-api
+
+  # Required for model/direct MCP inspection. Corporate CA trust is selected
+  # separately with agent-firewall.certificate in the agent file.
+  tls-interception:
+    enabled: true
+
+  # Each switch permits otherwise blocked destinations in that address scope.
+  # If ANY switch is true, content blocks become audit records on ALL scopes.
+  # Keep all false to enforce both destination and content restrictions.
+  audit-only:
+    internet: false
+    internal: false
+    host-local: false
+
+  routing:
+    opaque-body-action: block  # Whole-body inspection failure: block or audit.
+    uninspected-content-action: audit  # Unreadable parts: audit or block.
+
+    # Optional in proxy-capable builds. Supply your actual proxy address.
+    # Empty/null URLs are invalid. No effective proxy means direct connections.
+    # upstream-proxy: http://192.168.1.254:8080
+    # upstream-proxy-resolution: local
+    # Alternative resolution: proxy. The proxy then owns destination DNS,
+    # final address-scope enforcement and DNS-rebinding checks.
+    # URLs support unauthenticated http://hostname-or-IPv4[:port] only.
+
+  egress-policies:
+    - id: openai-api
+      purpose: model
+      hosts: [api.openai.com]
+      ports: [443]
+      destination-scopes: [internet]
+      upstream-host-rewrites: {}
+      # Optional in provider-MCP-capable builds. Default: block.
+      # provider-mcp-action: block
+      # Alternative: audit permits provider-run MCP without per-call checks.
+      model-routes:
+        - method: POST
+          path: /v1/chat/completions
+          adapter: openai_chat
+        # Optional when the Responses adapter is installed:
+        # - method: POST
+        #   path: /v1/responses
+        #   adapter: openai_responses
+        # A third-party adapter uses its own installed, registered name here.
+        # Installing a provider SDK alone does not register an adapter.
+
+    # Optional: native Anthropic Messages. Install the adapter first.
+    # The agent sends native JSON and its required anthropic-version header.
+    # - id: anthropic-api
+    #   purpose: model
+    #   hosts: [api.anthropic.com]
+    #   ports: [443]
+    #   destination-scopes: [internet]
+    #   provider-mcp-action: block
+    #   model-routes:
+    #     - method: POST
+    #       path: /v1/messages
+    #       adapter: anthropic_messages
+
+    # Optional: direct HTTP MCP. Replace the hostname with your server.
+    # Use internet instead of internal for a public server.
+    # - id: docs-mcp
+    #   purpose: mcp
+    #   hosts: [mcp.internal.example]
+    #   ports: [443]
+    #   destination-scopes: [internal]
+
+    # Optional: selected browser destinations, including subdomains.
+    # - id: documentation-browser
+    #   purpose: browser
+    #   hosts: [docs.example.com, "*.docs.example.com"]
+    #   ports: [443]
+    #   destination-scopes: [internet]
+
+    # Optional: package downloads. List any additional dependency hosts needed.
+    # - id: npm-downloads
+    #   purpose: package-updates
+    #   hosts: [registry.npmjs.org]
+    #   ports: [443]
+    #   destination-scopes: [internet]
+
+    # Optional: internal service with a host rewrite. The source must occur
+    # exactly in hosts. A rewrite changes neither port nor allowed scopes.
+    # - id: internal-service
+    #   purpose: generic
+    #   hosts: [service.internal.example]
+    #   ports: [8443]
+    #   destination-scopes: [internal]
+    #   upstream-host-rewrites:
+    #     service.internal.example: 192.168.50.20
+
+    # Optional: service used by the static real_dns example below.
+    # - id: static-service
+    #   purpose: generic
+    #   hosts: [static-service.internal.example]
+    #   ports: [8443]
+    #   destination-scopes: [internal]
+
+    # Optional: access to a host-local service.
+    # - id: host-service
+    #   purpose: generic
+    #   hosts: [127.0.0.1]
+    #   ports: [4000]
+    #   destination-scopes: [host-local]
+    # browser/package-updates/generic enforce network restrictions without
+    # selecting model/MCP content inspection.
+
+  # No real-DNS exceptions. Null also clears inherited entries.
+  # SAIL normally returns a synthetic address linked to the requested hostname.
+  real-dns: null
+  # Optional: replace the entire real_dns: null field. Add matching egress entries.
+  # real-dns:
+  #   - mcp.internal.example
+  #   - host: static-service.internal.example
+  #     addresses: [192.168.50.30]
+  # The string uses host DNS on each lookup. The mapping pins static IPv4s.
+  # These entries grant no extra destination access. [] is invalid.
+  # Runtime real DNS still needs local DNS when proxy resolution is selected.
+
+  # id is a policy-local name; type selects the detector implementation.
+  # General actions: allow, audit, block; PII also supports sanitize.
+  # Other built-ins reject sanitize, including in disabled entries.
+  # on-unavailable: disable audits handled runtime failures instead of blocking.
+  # It does not bypass discovery errors or failed startup availability checks.
+  guardrails:
+    - id: pii
+      type: regex-pii
+      enabled: true
+      action: sanitize
+      on-unavailable: block
+      settings:
+        # Presidio rule-based recognizers; no NLP model is loaded.
+        phone-region: US  # Alternative: GB for UK national phone formats.
+        scan-cache-max-entries: 1024  # 0 disables finding reuse.
+        scan-cache-ttl-seconds: 300
+        # Optional in reasoning-support builds. Default: audit.
+        # reasoning-action: audit
+        # PII reasoning actions: allow, audit, block, skip, sanitize.
+        # sanitize blocks if a required change would alter signed thinking.
+
+    - id: injection
+      type: regex-injection
+      enabled: true
+      action: block
+      on-unavailable: block
+      settings:
+        # Actions apply to signature matches, not every message.
+        # Context actions: allow, audit, block, skip. allow records a match
+        # as audit; skip omits this guard's scan for that context.
+        system-message-action: audit  # Includes developer instructions.
+        tool-schema-action: audit
+        tool-description-action: audit
+        tool-description-actions:
+          search_docs: audit
+          exec: block
+        # Names above are examples, not tools installed by SAIL.
+        # Exact per-tool override > description action > schema action > audit.
+        # A global description skip does not override per-tool audit/block.
+        # Tool and parameter descriptions use these actions. PII checks and
+        # tool authorization remain separate.
+        # Direct MCP tools/list descriptions use these controls when matching
+        # request context exists on the same inspected HTTP flow.
+        tool-argument-action: block
+        tool-result-action: block
+        scan-cache-max-entries: 1024
+        scan-cache-ttl-seconds: 300
+        # Optional in reasoning-support builds: allow, audit, block or skip.
+        # reasoning-action: audit
+        # Normal system instructions can match injection signatures. Audit
+        # records those matches without blocking the instructions.
+
+    - id: tools
+      type: tool-allowlist
+      enabled: true
+      action: block
+      on-unavailable: block
+      settings:
+        default-action: block  # Alternative: allow unlisted tools.
+        allowed-tools: []
+        # To permit your agent's tools, replace the entire allowed_tools: [] line:
+        # allowed-tools:
+        #   - id: search_docs
+        #   - id: read_notes
+        # Names are exact and case-sensitive. Declarations and argument rules
+        # alone do not authorize tool calls.
+
+    - id: tool-arguments
+      type: tool-argument-policy
+      enabled: true
+      action: block
+      on-unavailable: block
+      settings:
+        default-action: block  # For tools with no matching rule.
+        rules:
+          - tool-id: search_docs
+            constraints:
+              - pointer: /query
+                required: true
+                maximum-length: 2000
+                allowed-patterns: ['\S']
+          - tool-id: read_notes
+            constraints:
+              - pointer: /path
+                required: true
+                maximum-length: 240
+                allowed-patterns: ['\.md\Z']
+                denied-patterns: ['(?:^|/)\.\.(?:/|$)']
+                allowed-path-prefixes: ['/home/bromine/workspace/']
+                denied-path-prefixes: ['/home/bromine/workspace/private/']
+        # These are application tools; SAIL installs neither.
+        # Present constrained values must be strings. required: false permits
+        # absence. maximum_length: null removes the length limit.
+        # Pointers can select /items/0/name; escape ~ as ~0 and / as ~1.
+        # All configured checks must pass. At least one item in each non-empty
+        # allowed list must match. Any denied match rejects, even if allowed
+        # also matches. Empty lists add no restriction of that kind.
+        # Patterns use Python regex search. Prefixes compare resolved paths by
+        # whole folder names (".." is resolved); symbolic links are not resolved.
+
+    # Optional: install a compatible guardrail package to add a classifier.
+    # See ../../agent-firewall/640-guardrails.md for setup.
+
+    # Optional: local Python check. Copy keyword-check.py from the testing-guardrails
+    # use case into guardrails/keyword-check/ inside this template folder.
+    # The example matches a synthetic marker.
+    # Then uncomment this entry and add local-check to the pipelines.
+    # - id: local-check
+    #   type: python-file
+    #   enabled: true
+    #   action: audit
+    #   on-unavailable: block
+    #   settings:
+    #     path: guardrails/keyword-check/keyword-check.py
+    # Verification checks the file without executing it. Startup runs its top-level code.
+
+    # Optional: vendor package. vendor_check is a placeholder registered type.
+    # On the host, run sail addons --install PACKAGE. Do not install the package in the VM.
+    # The package registers a factory in sail.agent_firewall.guardrails.
+    # Replace type/settings with the vendor's values, then uncomment this entry
+    # and add vendor-policy to the pipelines. Vendor settings are package-owned.
+    # - id: vendor-policy
+    #   type: vendor_check
+    #   enabled: true
+    #   action: block
+    #   on-unavailable: block
+    #   settings: {}
+    # Packages and Python checks execute trusted host code.
+
+  # Enabled guards must occur in a pipeline; disabled IDs cannot occur.
+  # Preserve tool controls when adding guards. A block stops later guards.
+  # Later guards see redacted text; executable values are checked again.
+  pipelines:
+    model-outbound: [pii, injection]
+    model-inbound: [pii, injection]
+    tool-outbound: [tools, tool-arguments, pii, injection]
+    tool-inbound: [pii, injection]
+    # With both optional guards enabled, replace the lists with:
+    # model-outbound: [pii, injection, local-check, vendor-policy]
+    # model-inbound: [pii, injection, local-check, vendor-policy]
+    # tool-outbound: [tools, tool-arguments, pii, injection, local-check, vendor-policy]
+    # tool-inbound: [pii, injection, local-check, vendor-policy]
+    # Add only enabled IDs.
+
+  logging:
+    fields: all
+    # Alternative optional metadata selection, or [] for required fields only:
+    # fields: [runtime_vmid, deployment_id, route, upstream_host, destination_port,
+    #          request_id, network_policy_id, network_purpose, model_protocol,
+    #          guardrail, reason_code, evidence]
+    public:
+      max-bytes: 10485760
+      retained-files: 5
+      # Required compatibility settings; no effect on public SQLite records.
+      preview-max-characters: 256
+      include-sensitive-values: false
+    forensic:
+      enabled: false  # true stores sensitive complete payloads separately.
+      max-bytes: 52428800
+      retained-files: 5
+    # Record budget per kind: max_bytes * (retained_files + 1).
+    # SQLite overhead means this is not a hard database file-size limit.
+
+  limits:
+    max-concurrent-connections: 64
+    max-handshake-bytes: 1024
+    handshake-timeout-seconds: 10
+    max-http-body-bytes: 8388608  # 8 MiB; omission uses this fallback.
+    dns-timeout-seconds: 5
+    synthetic-mapping-capacity: 4096
+    synthetic-mapping-max-ttl-seconds: 300
+    max-stream-events: 10000
+    # Direct MCP streaming duration; not a buffered-model parsing deadline.
+    max-stream-duration-seconds: 300
+    graceful-shutdown-timeout-seconds: 15
+    readiness-loss-timeout-seconds: 5
+
+# Shared defaults use a SEPARATE version-1 common file, not another policy key.
+# User catalog: %USERPROFILE%\.config\sail\agent-firewall.yaml
+# SAIL_CONFIG_HOME changes that catalog root. Example common file:
+# version: 1
+# agent-firewall:
+#   limits:
+#     max-concurrent-connections: 32
+# Built-in common -> user common -> template defaults -> this template.
+# Egress policies combine by ID, guardrails merge by ID and pipeline IDs
+# append, so an empty list here keeps the inherited entries. Egress
+# policies in the agent file replace the inherited list.
+# See ../../agent-firewall/610-policy.md for merge rules.
+#
+# Do not add generated runtime listeners, tokens or VM-identity fields here.
+# See "Verify, apply and check a policy" in
+# ../../agent-firewall/README.md. After package or model-file changes, stop and
+# start the agent to reload them. After Python-script edits, run
+# sail start --agent NAME --update guardrails; a restart keeps the old copy.

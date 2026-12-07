@@ -1,0 +1,13 @@
+# Copyright (c) 2026 HP Development Company, L.P.
+# SPDX-License-Identifier: MIT
+version: 1
+agent-name: research-hermes
+display-name: Research - Hermes
+description: "Security evaluation micro-VM running Hermes under the same harness-evaluation policy"
+vm-border-color: blue
+clipboard-filter: sail.clipboard.filters.deny_all
+agent-install:
+  template: template/hermes
+agent-firewall:
+  templates:
+    - local/harness-evaluation

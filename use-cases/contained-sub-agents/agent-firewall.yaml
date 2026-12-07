@@ -1,0 +1,73 @@
+# Copyright (c) 2026 HP Development Company, L.P.
+# SPDX-License-Identifier: MIT
+version: 3
+description: "Enforcing policy for a contained sub-agent worker with scoped LLM and internal MCP access"
+agent-firewall:
+  id: sub-agent-worker
+  tls-interception:
+    enabled: true
+
+  egress-policies:
+    - id: worker-llm
+      purpose: model
+      hosts: [api.anthropic.com]
+      ports: [443]
+      model-routes:
+        - method: POST
+          path: /v1/messages
+          adapter: anthropic_messages
+
+    # Replace mcp.internal.example with your internal or orchestration MCP server over HTTP.
+    # For a host-hosted HTTP MCP server bound to your Windows host's routable IP, list that IP
+    # with destination-scopes: [internal] (or [host-local] only if deliberately using loopback).
+    - id: task-mcp
+      purpose: mcp
+      hosts: [mcp.internal.example]
+      ports: [443]
+      destination-scopes: [internal]
+
+  guardrails:
+    - id: pii
+      type: regex-pii
+      enabled: true
+      action: sanitize
+      on-unavailable: block
+    - id: injection
+      type: regex-injection
+      enabled: true
+      action: block
+      on-unavailable: block
+    - id: tools
+      type: tool-allowlist
+      enabled: true
+      action: block
+      on-unavailable: block
+      settings:
+        default-action: block
+        allowed-tools:
+          - id: fetch_task
+          - id: submit_summary
+    - id: tool-arguments
+      type: tool-argument-policy
+      enabled: true
+      action: block
+      on-unavailable: block
+      settings:
+        default-action: allow
+        rules:
+          - tool-id: submit_summary
+            constraints:
+              - pointer: /summary
+                required: true
+                maximum-length: 8000
+                allowed-patterns: ['\S']
+
+  pipelines:
+    model-outbound: [pii, injection]
+    model-inbound: [pii, injection]
+    tool-outbound: [tools, tool-arguments, pii, injection]
+    tool-inbound: [pii, injection]
+
+  logging:
+    forensic:
+      enabled: false

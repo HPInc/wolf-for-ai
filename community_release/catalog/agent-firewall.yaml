@@ -1,0 +1,55 @@
+# Copyright (c) 2026 HP Development Company, L.P.
+# SPDX-License-Identifier: MIT
+#
+# Common defaults for agent-firewall policies. Every agent's policy inherits these values; its
+# firewall templates and then its own agent-firewall section override them. They are read
+# whenever an agent is resolved, so the next 'sail start --update agent-firewall' applies an
+# edit to an existing micro-VM.
+#
+# Precedence, lowest first: the packaged copy (replaced when HP Wolf for AI Community Edition is upgraded), then
+# agent-firewall.yaml in your user catalog
+# (%USERPROFILE%\.config\sail by default; see 'sail catalog --path'), then the agent template's
+# defaults, then the agent's firewall templates, then the agent. Egress policies from these layers
+# combine by id; an agent file's own egress-policies list replaces them. HP Wolf for AI Community Edition copies this file
+# into your user catalog when it is installed; edit that copy.
+#
+# Can contain every policy section except id. Settings such as egress-policies and audit-only
+# open network access for every agent.
+version: 1
+agent-firewall:
+  tls-interception:
+    enabled: false
+  routing:
+    opaque-body-action: block
+    # upstream-proxy: http://proxy.example.com:8080   # every policy then connects through it
+  logging:
+    # fields: all        # or a list, e.g. [guardrail, reason_code, upstream_host]; see the firewall configuration reference
+    public:
+      max-bytes: 10485760
+      retained-files: 5
+      preview-max-characters: 256
+      include-sensitive-values: false
+    forensic:
+      enabled: true
+      max-bytes: 52428800
+      retained-files: 5
+  limits:
+    max-concurrent-connections: 64
+    max-handshake-bytes: 1024
+    handshake-timeout-seconds: 10
+    max-http-body-bytes: 8388608
+    dns-timeout-seconds: 5
+    synthetic-mapping-capacity: 4096
+    synthetic-mapping-max-ttl-seconds: 300
+    max-stream-events: 10000
+    max-stream-duration-seconds: 300
+    graceful-shutdown-timeout-seconds: 15
+    readiness-loss-timeout-seconds: 5
+  # audit-only: {internet: false, internal: false, host-local: false}
+  # Guardrails added here run first, in series, before the policy's own.
+  guardrails: []
+  pipelines:
+    model-outbound: []
+    model-inbound: []
+    tool-outbound: []
+    tool-inbound: []

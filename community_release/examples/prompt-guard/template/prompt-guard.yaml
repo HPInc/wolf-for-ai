@@ -1,0 +1,69 @@
+# Copyright (c) 2026 HP Development Company, L.P.
+# SPDX-License-Identifier: MIT
+#
+# Firewall template for the example 'prompt-guard' guardrail package. See ../README.md.
+#
+# Copy this folder to <user catalog>\agent-firewalls\prompt-guard\ ('sail catalog --path' prints
+# the user catalog) and add template/prompt-guard after the agent's existing templates. For one
+# workspace only, copy it to .sail\agent-firewalls\prompt-guard\ and use local/prompt-guard.
+# Templates merge in order: the agent keeps its routes, egress rules and guardrails, and
+# 'prompt-guard' is appended to the pipelines below.
+version: 3
+agent-firewall:
+  id: prompt-guard
+  guardrails:
+    - id: prompt-guard
+      # The entry-point name that the installed package registers.
+      type: prompt-guard
+      enabled: true
+      # block: a message is stopped when the user's text, a tool result, the assistant's text or
+      # a tool argument reaches malicious-threshold. Instructions, tool schemas and descriptions,
+      # and reasoning have their own actions below, which only audit. To record findings without
+      # stopping anything, use audit. In audit-only mode, a block is recorded as audit with
+      # would_block: true.
+      action: block
+      # A runtime failure blocks the message. If the model cannot load, the firewall does not
+      # start, whatever this value is.
+      on-unavailable: block
+      settings:
+        # Hugging Face model ID, or an absolute path to a local model folder.
+        model: meta-llama/Llama-Prompt-Guard-2-86M
+        # Optional absolute path of the Hugging Face cache that holds the model. Without it, the
+        # default cache in %USERPROFILE%\.cache\huggingface is used.
+        # cache-dir: D:\models\huggingface
+        # auto: an NVIDIA GPU when the installed torch supports one, otherwise the CPU.
+        # cuda: the firewall does not start without a GPU. cpu: never use the GPU.
+        device: auto
+        # The model's labels that mean malicious (see id2label in its config.json).
+        malicious-labels: [LABEL_1]
+        malicious-threshold: 0.5
+        # Audit scores at or above the threshold in system/developer instructions and tool
+        # metadata. Use block or skip to change the score action. Work limits and
+        # on-unavailable still apply to inspected text.
+        system-message-action: audit
+        system-malicious-threshold: 0.999
+        tool-schema-action: audit
+        tool-schema-malicious-threshold: 0.999
+        # Reasoning that the provider returns: audit, block or skip.
+        reasoning-action: audit
+        # Window size in tokens (limited to what the model accepts) and the overlap between
+        # neighbouring windows.
+        max-input-tokens: 512
+        chunk-overlap-tokens: 64
+        # Windows classified together.
+        gpu-batch-size: 16
+        cpu-batch-size: 1
+        # Work limits. Text over a limit is BLOCKED without classification, even with audit:
+        # 128 windows are about 57,000 tokens of one text, 256 about 115,000 of one message.
+        max-chunks-per-text: 128
+        max-chunks-per-request: 256
+        # Scores of texts already classified, kept in memory by SHA-256 (no text). 0 disables.
+        verdict-cache-max-entries: 4096
+        verdict-cache-ttl-seconds: 3600
+  pipelines:
+    # Model requests carry the whole conversation, including earlier tool results. Repeated
+    # text comes from the verdict cache, but each new message is classified: use a GPU for this
+    # pipeline. On a CPU, keep only tool-inbound.
+    model-outbound: [prompt-guard]
+    # Tool results are where injected instructions usually enter.
+    tool-inbound: [prompt-guard]

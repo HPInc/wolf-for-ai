@@ -1,0 +1,23 @@
+# Copyright (c) 2026 HP Development Company, L.P.
+# SPDX-License-Identifier: MIT
+version: 1
+name: openclaw-npm-copilot
+description: >
+  The openclaw-npm default configuration with a GitHub Copilot model preset
+  (`agents.defaults.model.primary: github-copilot/claude-sonnet-5.5`)
+  so the TUI's `/auth` opens the GitHub Copilot sign-in rather than OpenClaw's
+  built-in OpenAI default, and `agents.defaults.thinkingDefault: medium` because Copilot rejects
+  that model's requests with thinking off. Everything else -- the file policy and both
+  configuration scripts, shared with the template's own configuration layer -- matches that
+  layer, because a selected profile replaces it entirely. See README.md.
+files:
+  - source: openclaw.default.json
+    destination: .openclaw/openclaw.json
+    mode: "0600"
+    policy: create-if-missing
+scripts:
+  - source: ../../configuration/root-setup.sh
+    interpreter: sh
+    run-as: root
+  - source: ../../configuration/configure-openclaw.py
+    interpreter: python3

@@ -1,0 +1,18 @@
+{
+  "respectGitignore": true,
+  "disableAllHooks": false,
+  "hooks": {},
+  "experimental": false,
+  "memory": true,
+  "continueOnAutoMode": false,
+  "stayInAutopilot": false,
+  "allowedUrls": [],
+  "deniedUrls": [],
+  "subagents": {
+    "agents": {}
+  },
+  "ide": {
+    "autoConnect": true,
+    "openDiffOnEdit": true
+  }
+}

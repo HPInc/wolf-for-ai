@@ -1,0 +1,52 @@
+# Copyright (c) 2026 HP Development Company, L.P.
+# SPDX-License-Identifier: MIT
+terminal:
+  backend: local          # local | docker | ssh | cloud -- keep local unless a second isolation
+                          # boundary is deliberately wanted
+  home_mode: auto         # auto | profile | real -- avoid real, it can reveal host credentials
+  docker_forward_env: []  # env var names to forward into a nested Docker backend, if used
+  container_persistent: false
+
+# providers: []           # named provider entries -- add model/provider routing here
+# fallback_providers: []  # provider aliases to fall back to on failure
+# model: default          # active model/provider alias -- set once a provider is configured
+
+approvals:
+  mode: enabled           # enabled | disabled -- keep enabled; do not disable in normal profiles
+  deny: []                # explicit denied command patterns
+
+security:
+  secret_redaction: true
+  command_scanning: true
+
+agent:
+  toolsets: []            # enabled toolsets; run `hermes tools` inside the micro-VM to choose
+  iteration_limit: 25
+  verification:
+    enabled: true
+  reasoning: {}
+  session_safeguards: {}
+
+mcp_servers: {}           # named MCP server definitions (command/args or url per server)
+
+memory:
+  enabled: true
+
+skills:
+  enabled: []             # bundled/installed skill IDs to enable
+
+worktree: {}
+compression: {}
+context: {}
+tool_output: {}
+
+web: {}
+browser: {}
+cron:
+  jobs: []
+messaging:
+  channels: []
+
+updates:
+  pre_update_backup: quick               # none | quick | full
+  non_interactive_local_changes: stash   # stash | overwrite | keep

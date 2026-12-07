@@ -1,0 +1,111 @@
+# Copyright (c) 2026 HP Development Company, L.P.
+# SPDX-License-Identifier: MIT
+version: 3
+description: "Least-privilege enforcing policy for running an agent in automatic (full-permissions) mode"
+agent-firewall:
+  id: auto-mode-scoped
+  tls-interception:
+    enabled: true
+  routing:
+    uninspected-content-action: block
+
+  egress-policies:
+    - id: auto-mode-llm
+      purpose: model
+      hosts: [api.openai.com]
+      ports: [443]
+      model-routes:
+        - method: POST
+          path: /v1/chat/completions
+          adapter: openai_chat
+
+    # Optional: allow a specific package registry only when the unattended task must install dependencies.
+    # - id: npm-registry
+    #   purpose: package-updates
+    #   hosts: [registry.npmjs.org]
+    #   ports: [443]
+
+  guardrails:
+    - id: pii
+      type: regex-pii
+      enabled: true
+      action: sanitize
+      on-unavailable: block
+    - id: injection
+      type: regex-injection
+      enabled: true
+      action: block
+      on-unavailable: block
+    # Run `sail start --agent auto-mode-agent --capture-tools` first to confirm the exact
+    # tool names and JSON Pointers used by your chosen harness.
+    - id: tools
+      type: tool-allowlist
+      enabled: true
+      action: block
+      on-unavailable: block
+      settings:
+        default-action: block
+        allowed-tools:
+          - id: read
+          - id: write
+          - id: edit
+          - id: glob
+          - id: grep
+          - id: bash
+    - id: tool-arguments
+      type: tool-argument-policy
+      enabled: true
+      action: block
+      on-unavailable: block
+      settings:
+        default-action: block
+        rules:
+          - tool-id: read
+            constraints:
+              - pointer: /filePath
+                required: true
+                maximum-length: 260
+                allowed-path-prefixes: ['/home/bromine/workspace/']
+                denied-path-prefixes: ['/home/bromine/.ssh/', '/home/bromine/.config/']
+          - tool-id: write
+            constraints:
+              - pointer: /filePath
+                required: true
+                maximum-length: 260
+                allowed-path-prefixes: ['/home/bromine/workspace/']
+                denied-path-prefixes: ['/home/bromine/.ssh/', '/home/bromine/.config/']
+          - tool-id: edit
+            constraints:
+              - pointer: /filePath
+                required: true
+                maximum-length: 260
+                allowed-path-prefixes: ['/home/bromine/workspace/']
+                denied-path-prefixes: ['/home/bromine/.ssh/', '/home/bromine/.config/']
+          - tool-id: glob
+            constraints:
+              - pointer: /path
+                maximum-length: 260
+                allowed-path-prefixes: ['/home/bromine/workspace/']
+          - tool-id: grep
+            constraints:
+              - pointer: /path
+                maximum-length: 260
+                allowed-path-prefixes: ['/home/bromine/workspace/']
+          - tool-id: bash
+            constraints:
+              - pointer: /command
+                required: true
+                maximum-length: 2000
+                denied-patterns:
+                  - '\b(curl|wget|nc|ncat|ssh|scp|sudo)\b'
+                  - 'rm\s+-[^\s]*r[^\s]*\s+/'
+
+  pipelines:
+    model-outbound: [pii, injection]
+    model-inbound: [pii, injection]
+    tool-outbound: [tools, tool-arguments, pii, injection]
+    tool-inbound: [pii, injection]
+
+  logging:
+    forensic:
+      enabled: false

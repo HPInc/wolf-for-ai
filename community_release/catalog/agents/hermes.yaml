@@ -1,0 +1,12 @@
+# Copyright (c) 2026 HP Development Company, L.P.
+# SPDX-License-Identifier: MIT
+#
+version: 1
+agent-name: hermes
+display-name: Hermes
+description: "Nous Research's AI agent that remembers your projects and learns new skills"
+agent-install:
+  template: template/hermes
+agent-firewall:
+  templates:
+    - template/audit-only

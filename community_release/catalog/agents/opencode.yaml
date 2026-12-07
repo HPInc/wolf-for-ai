@@ -1,0 +1,12 @@
+# Copyright (c) 2026 HP Development Company, L.P.
+# SPDX-License-Identifier: MIT
+#
+version: 1
+agent-name: opencode
+display-name: OpenCode
+description: "An open-source AI coding agent in the terminal"
+agent-install:
+  template: template/opencode-npm
+agent-firewall:
+  templates:
+    - template/audit-only

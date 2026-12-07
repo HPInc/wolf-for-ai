@@ -1,0 +1,12 @@
+# Copyright (c) 2026 HP Development Company, L.P.
+# SPDX-License-Identifier: MIT
+#
+version: 1
+name: example-guardrail
+description: >
+  Example local guardrail. Validated (schema + static Python syntax check) by
+  'sail verify --guardrail'. Executed only when an agent-firewall policy references it through a
+  python-file guardrail.
+entry-point: example-guardrail.py
+language: python
+enabled: true

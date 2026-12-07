@@ -1,0 +1,19 @@
+# Copyright (c) 2026 HP Development Company, L.P.
+# SPDX-License-Identifier: MIT
+version: 1
+template-id: opencode-npm
+display-name: "OpenCode"
+description: >
+  Stages a user-scoped OpenCode first-login installer through SFTP. Node.js and npm must already
+  be present in the micro-VM base image; SFTP cannot install system prerequisites. Installs the
+  OpenCode 2 CLI, published as `@opencode/cli` (the `opencode-ai` package is the legacy 1.x
+  line). The template uses `@opencode/cli@2.4.3` as a tested default. Re-verify the supplied
+  configuration and the micro-VM when changing the release.
+install:
+  method: npm
+  package: "@opencode/cli@2.4.3"
+  entry-point: "/usr/bin/opencode"
+  allowed-install-scripts:
+    - "@opencode/cli"
+window:
+  title-format: "{display_name} - {agent_name}"

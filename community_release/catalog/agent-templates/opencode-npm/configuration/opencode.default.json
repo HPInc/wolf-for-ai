@@ -1,0 +1,21 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "share": "disabled",
+  "update": "disable",
+  "permissions": [
+    { "action": "external_directory", "resource": "*", "effect": "ask" }
+  ],
+  "policies": [],
+  "agents": {},
+  "commands": {},
+  "instructions": [],
+  "mcp": { "servers": {} },
+  "plugins": [],
+  "shell": "/bin/bash",
+  "watcher": {},
+  "snapshots": false,
+  "formatter": false,
+  "media": {
+    "image": {}
+  }
+}

@@ -1,0 +1,13 @@
+# Copyright (c) 2026 HP Development Company, L.P.
+# SPDX-License-Identifier: MIT
+version: 1
+agent-name: research-opencode
+display-name: Research - OpenCode
+description: "Security evaluation micro-VM running OpenCode under the shared harness-evaluation policy"
+vm-border-color: red
+clipboard-filter: sail.clipboard.filters.deny_all
+agent-install:
+  template: template/opencode-npm
+agent-firewall:
+  templates:
+    - local/harness-evaluation

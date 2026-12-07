@@ -1,0 +1,31 @@
+# Copyright (c) 2026 HP Development Company, L.P.
+# SPDX-License-Identifier: MIT
+#
+# Defaults for every micro-VM. An agent's own file overrides these, key by key; a list replaces
+# the default list. They are read whenever an agent is resolved, so the next
+# 'sail start --update' applies an edit.
+#
+# HP Wolf for AI Community Edition copies this file into your user catalog ('sail catalog --path') when it is installed;
+# edit that copy. Upgrades replace the packaged copy but never your user catalog copy.
+#
+# Supported keys: version, memory-mb, agent-folder-default, agent-install, agent-firewall.
+version: 1
+vm-border-color: null
+
+# Guest memory, in MB.
+memory-mb: 3072
+
+# Guest folder that 'sail copy-to-vm' and 'sail copy-from-vm' use when --dest is omitted.
+# Not set by default, so each agent uses /home/bromine/sail-transfers/<agent-name>:
+# agent-folder-default: /home/bromine/workspace
+
+# Harness template offered first by 'sail start --init advanced'.
+agent-install:
+  template: template/openclaw-npm
+
+agent-firewall:
+  # Agent-firewall templates applied, in order, before an agent's own agent-firewall settings.
+  templates:
+    - template/default-deny
+  # Trust Windows host CAs during installation and upstream TLS verification.
+  certificate: host

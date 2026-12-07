@@ -1,0 +1,41 @@
+# Copyright (c) 2026 HP Development Company, L.P.
+# SPDX-License-Identifier: MIT
+#
+version: 3
+description: "Blocks all traffic until you add rules"
+agent-firewall:
+  id: default-deny
+  tls-interception:
+    enabled: false
+  routing:
+    opaque-body-action: block
+  egress-policies: []
+  guardrails: []
+  pipelines:
+    model-outbound: []
+    model-inbound: []
+    tool-outbound: []
+    tool-inbound: []
+  logging:
+    # fields: all        # or a list, e.g. [guardrail, reason_code, upstream_host]; see the firewall configuration reference
+    public:
+      max-bytes: 10485760
+      retained-files: 5
+      preview-max-characters: 256
+      include-sensitive-values: false
+    forensic:
+      enabled: true
+      max-bytes: 52428800
+      retained-files: 5
+  limits:
+    max-concurrent-connections: 64
+    max-handshake-bytes: 1024
+    handshake-timeout-seconds: 10
+    max-http-body-bytes: 8388608
+    dns-timeout-seconds: 5
+    synthetic-mapping-capacity: 4096
+    synthetic-mapping-max-ttl-seconds: 300
+    max-stream-events: 10000
+    max-stream-duration-seconds: 300
+    graceful-shutdown-timeout-seconds: 15
+    readiness-loss-timeout-seconds: 5

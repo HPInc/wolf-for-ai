@@ -1,0 +1,17 @@
+# Copyright (c) 2026 HP Development Company, L.P.
+# SPDX-License-Identifier: MIT
+version: 1
+agent-name: capability-validation
+display-name: Capability Validation
+description: "Disposable micro-VM for testing unfamiliar agent skills, tools, and MCP connectors"
+vm-border-color: red
+clipboard-filter: sail.clipboard.filters.deny_all
+agent-folder-default: /home/bromine/capability-validation
+# Optional: uncomment if you clone candidate repositories directly inside the micro-VM.
+# pre-install:
+#   apt-packages: [git]
+agent-install:
+  template: template/opencode-npm
+agent-firewall:
+  templates:
+    - local/capability-validation

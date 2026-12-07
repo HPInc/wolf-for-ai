@@ -1,0 +1,44 @@
+# Copyright (c) 2026 HP Development Company, L.P.
+# SPDX-License-Identifier: MIT
+#
+version: 3
+description: "Allows GitHub Copilot and Python packages; blocks everything else"
+# Offered only for these agent harness templates by 'sail start --init advanced'.
+for-harness: [crewai]
+agent-firewall:
+  id: crewai-copilot
+  # A starter for CrewAI with GitHub Copilot: device-code sign-in (new-crew), the GitHub
+  # Copilot API and PyPI for `crewai install`, and nothing else. To use another AI provider, add
+  # its API host to the agent's own agent-firewall settings. CrewAI's paid cloud (CrewAI AMP,
+  # *.crewai.com) is deliberately not allowed: `crewai deploy`, `crewai eval` and the Deploy and
+  # Evaluate buttons of `crewai run` would send the project and its .env values there. Every other setting (TLS, routing,
+  # logging, limits, guardrails, pipelines) comes from the common agent-firewall.yaml.
+  audit-only:
+    internet: false
+    internal: false
+    host-local: false
+  egress-policies:
+    # github.com: device-code sign-in. api.github.com: LiteLLM exchanges the GitHub token for a
+    # Copilot token, which names the Copilot API host for the account's plan.
+    #
+    # The Copilot API is `generic`, not `model`: for newer Claude models it can answer
+    # /chat/completions in Anthropic's format, which the openai_chat adapter would refuse.
+    - id: github-copilot
+      purpose: generic
+      hosts:
+        - github.com
+        - api.github.com
+        - api.githubcopilot.com
+        - api.individual.githubcopilot.com
+        - api.business.githubcopilot.com
+        - api.enterprise.githubcopilot.com
+      ports: [443]
+      destination-scopes: [internet]
+    # `crewai install` (uv sync) resolves and downloads project packages from PyPI.
+    - id: python-packages
+      purpose: generic
+      hosts:
+        - pypi.org
+        - files.pythonhosted.org
+      ports: [443]
+      destination-scopes: [internet]

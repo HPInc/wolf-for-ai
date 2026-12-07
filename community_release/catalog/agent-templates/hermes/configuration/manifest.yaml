@@ -1,0 +1,22 @@
+# Copyright (c) 2026 HP Development Company, L.P.
+# SPDX-License-Identifier: MIT
+version: 1
+name: hermes-defaults
+description: >
+  Non-secret template defaults for Hermes. Pre-seeds a comprehensive, schema-valid
+  `$HERMES_HOME/config.yaml` (defaulting to `~/.hermes/config.yaml`; this template's
+  `install.env` pins `HERMES_HOME` to that same default explicitly) via create-if-missing: pins
+  `terminal.backend: local` so Hermes executes tool/shell commands inside this micro-VM directly, and
+  keeps `approvals.mode: enabled` plus `security` redaction/scanning on. Every other documented
+  area -- provider/model routing, `agent`, `mcp_servers`, `memory`, `skills`, `worktree`,
+  `compression`, `context`, `tool_output`, `web`/`browser`/`cron`/`messaging`, and `updates` -- is
+  present as an empty/neutral container. YAML comments document the riskier enum fields
+  (`model`, `providers`) inline rather than guessing a value, since HP Wolf for AI Community Edition cannot confirm one
+  against the installed release; see `configuration/README.md`. Never touches `HERMES_YOLO_MODE`
+  or credentials. Transferred to the micro-VM over SFTP only, before the harness is ever launched --
+  no guest Python dependency.
+files:
+  - source: hermes.default.yaml
+    destination: .hermes/config.yaml
+    mode: "0600"
+    policy: create-if-missing

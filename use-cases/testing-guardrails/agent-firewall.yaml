@@ -1,0 +1,61 @@
+# Copyright (c) 2026 HP Development Company, L.P.
+# SPDX-License-Identifier: MIT
+version: 3
+description: "Enforcing network baseline with audit-mode guardrails for side-by-side guardrail evaluation"
+agent-firewall:
+  id: guardrail-benchmark
+  tls-interception:
+    enabled: true
+  routing:
+    uninspected-content-action: block
+
+  egress-policies:
+    - id: benchmark-llm
+      purpose: model
+      hosts: [api.openai.com]
+      ports: [443]
+      model-routes:
+        - method: POST
+          path: /v1/chat/completions
+          adapter: openai_chat
+
+  guardrails:
+    # Built-in guardrails use action: audit here so every guardrail in a pipeline runs
+    # on the same request and records its decision in SQLite. Change action to block
+    # (or sanitize for regex-pii) when testing enforcement.
+    - id: pii
+      type: regex-pii
+      enabled: true
+      action: audit
+      on-unavailable: block
+    - id: injection
+      type: regex-injection
+      enabled: true
+      action: audit
+      on-unavailable: block
+    - id: tools
+      type: tool-allowlist
+      enabled: true
+      action: block
+      on-unavailable: block
+      settings:
+        default-action: block
+
+    # Optional: add a packaged or machine-learning guardrail installed with
+    # `sail addons --install <package-or-folder>`. Replace vendor_check with the
+    # package's registered entry-point name and append its id to pipelines below.
+    # - id: custom-package-guardrail
+    #   type: vendor_check
+    #   enabled: true
+    #   action: audit
+    #   on-unavailable: block
+
+  pipelines:
+    model-outbound: [pii, injection]
+    model-inbound: [pii, injection]
+    tool-outbound: [tools, pii, injection]
+    tool-inbound: [pii, injection]
+
+  logging:
+    forensic:
+      enabled: false

@@ -1,0 +1,58 @@
+# Copyright (c) 2026 HP Development Company, L.P.
+# SPDX-License-Identifier: MIT
+#
+# Firewall template for the example 'presidio-pii' guardrail package. See ../README.md.
+#
+# Copy this folder to <user catalog>\agent-firewalls\presidio-pii\ ('sail catalog --path' prints
+# the user catalog) and add template/presidio-pii after the agent's existing templates. For one
+# workspace only, copy it to .sail\agent-firewalls\presidio-pii\ and use local/presidio-pii.
+# Templates merge in order: the agent keeps its routes, egress rules and guardrails, and
+# 'presidio-pii' is appended to the pipelines below.
+version: 3
+agent-firewall:
+  id: presidio-pii
+  guardrails:
+    - id: presidio-pii
+      # The entry-point name that the installed package registers.
+      type: presidio-pii
+      enabled: true
+      # sanitize: each finding is replaced with [REDACTED_<ENTITY>] in the forwarded message, also
+      # in audit-only mode. audit: findings are only recorded. block: the message is stopped.
+      action: sanitize
+      # A runtime failure blocks the message. If the models cannot load, the firewall does not
+      # start, whatever this value is.
+      on-unavailable: block
+      settings:
+        # Hugging Face token-classification (NER) model ID, or an absolute path to its folder.
+        ner-model: dslim/bert-base-NER
+        # Installed spaCy model that splits the text into tokens for the NER model.
+        spacy-model: en_core_web_sm
+        # Optional absolute path of the Hugging Face cache that holds the model.
+        # cache-dir: D:\models\huggingface
+        device: auto
+        # Presidio entity names. PERSON, LOCATION and ORGANIZATION come from the NER model and
+        # also match ordinary text: add them with action audit first.
+        entities: [PHONE_NUMBER, EMAIL_ADDRESS, CREDIT_CARD, US_SSN, IP_ADDRESS]
+        # Findings with a lower score are ignored.
+        score-threshold: 0.7
+        # Per-entity thresholds, for entities listed above; they replace score-threshold for that
+        # entity. Presidio scores a phone number 0.4, a US SSN 0.5 and an IP address 0.6 when no
+        # context word ("phone", "ssn", "ip") is near, so these lower values are the defaults.
+        # Entities that you add here are merged with the defaults. The cost: 10-digit numbers
+        # such as timestamps are redacted as phone numbers, and 127.0.0.1 as an IP address.
+        entity-score-thresholds: {PHONE_NUMBER: 0.4, US_SSN: 0.5, IP_ADDRESS: 0.6}
+        # Optional: your model's labels and the Presidio entity names they mean, added to
+        # Presidio's own mapping (PER: PERSON, LOC: LOCATION, ORG: ORGANIZATION, ...). Labels of
+        # the model that are not mapped are ignored. List the entity names in entities too.
+        # entity-mapping: {EMP_ID: EMPLOYEE_ID, PROJ: PROJECT_CODE}
+        entity-mapping: {}
+        # Reasoning that the provider returns is often signed and cannot be changed: audit it.
+        reasoning-action: audit
+        # Findings of texts already analyzed, kept in memory by SHA-256 (no text), so each turn
+        # analyzes only new text. A failed analysis is not kept. 0 entries disables it.
+        scan-cache-max-entries: 4096
+        scan-cache-ttl-seconds: 3600
+  pipelines:
+    # Data that leaves the micro-VM: prompts sent to the model provider and arguments sent to tools.
+    model-outbound: [presidio-pii]
+    tool-outbound: [presidio-pii]
