@@ -1,0 +1,47 @@
+# Copyright (c) 2026 HP Development Company, L.P.
+# SPDX-License-Identifier: MIT
+#
+version: 3
+description: "Allows OpenAI sign-in and models; logs other internet traffic, but does not block it"
+# Offered only for these agent harness templates by 'sail start --init advanced'.
+for-harness: [openclaw-npm]
+agent-firewall:
+  id: openclaw-openai
+  # OpenClaw (agent template openclaw-npm) signing in to and using direct OpenAI models.
+  # Use it from an agent file; in the local OpenClaw TUI, run `/auth openai` to sign in,
+  # then restart the TUI (or micro-VM) and run `/model` to select an authenticated model.
+  #
+  #   agent-firewall:
+  #     templates:
+  #       - template/openclaw-openai
+  #
+  # Audit-only mode is deliberately left on for internet destinations so that anything OpenClaw
+  # reaches beyond OpenAI (browser sign-in assets, npm, telemetry, other providers) is logged
+  # as `audit` and allowed through instead of breaking the agent. internal and host-local stay
+  # enforced, so the guest cannot reach the LAN or the Windows host's own services.
+  audit-only:
+    internet: true
+    internal: false
+    host-local: false
+  tls-interception:
+    enabled: true
+  routing:
+    opaque-body-action: audit
+  egress-policies:
+    # OpenAI device-code sign-in, ChatGPT, and direct API hosts.
+    - id: openai
+      purpose: generic
+      hosts:
+        - auth.openai.com
+        - chatgpt.com
+        - api.openai.com
+      ports: [443]
+      destination-scopes: [internet]
+  # Real DNS answers for the OpenAI hosts OpenClaw's Node runtime contacts: its SSRF guard
+  # rejects the firewall's synthetic 198.18.0.0/15 answers ("resolves to private/internal/special-use IP").
+  real-dns:
+    - auth.openai.com
+    - chatgpt.com
+    - api.openai.com
+  # Every other setting (logging, limits, guardrails, pipelines) comes from
+  # the common agent-firewall.yaml.

@@ -1,0 +1,38 @@
+# Copyright (c) 2026 HP Development Company, L.P.
+# SPDX-License-Identifier: MIT
+version: 1
+name: crewai-defaults
+description: >
+  The CrewAI terminal: a shell snippet that shows the welcome and turns CrewAI's telemetry off,
+  the `new-crew` command, which connects an AI model (GitHub Copilot sign-in or a provider
+  API key) and then starts CrewAI's guided builder, and `crew-model`, which connects one to an
+  imported project. `setup-workspace.sh` creates `~/crewai` and
+  loads the snippet from `~/.bashrc`. No project is created and no credential is staged.
+files:
+  - source: crewai-shell.sh
+    destination: .local/share/sail-crewai/crewai-shell.sh
+    mode: "0644"
+    policy: replace
+  - source: copilot_login.py
+    destination: .local/share/sail-crewai/copilot_login.py
+    mode: "0644"
+    policy: replace
+  - source: new_crew.py
+    destination: .local/share/sail-crewai/new_crew.py
+    mode: "0644"
+    policy: replace
+  - source: new-crew
+    destination: .local/bin/new-crew
+    mode: "0755"
+    policy: replace
+  - source: crew_model.py
+    destination: .local/share/sail-crewai/crew_model.py
+    mode: "0644"
+    policy: replace
+  - source: crew-model
+    destination: .local/bin/crew-model
+    mode: "0755"
+    policy: replace
+scripts:
+  - source: setup-workspace.sh
+    interpreter: sh

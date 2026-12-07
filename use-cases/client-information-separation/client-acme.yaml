@@ -1,0 +1,14 @@
+# Copyright (c) 2026 HP Development Company, L.P.
+# SPDX-License-Identifier: MIT
+version: 1
+agent-name: client-acme
+display-name: Client - Acme
+description: "Dedicated micro-VM for Acme engagement data with domain-restricted email MCP rules"
+vm-border-color: green
+clipboard-filter: sail.clipboard.filters.deny_all
+agent-folder-default: /home/bromine/client-acme
+agent-install:
+  template: template/openclaw-npm
+agent-firewall:
+  templates:
+    - local/client-acme

@@ -1,0 +1,14 @@
+# Copyright (c) 2026 HP Development Company, L.P.
+# SPDX-License-Identifier: MIT
+version: 1
+agent-name: beginner-agent
+display-name: Beginner Agent
+description: "Starter micro-VM for learning how an AI agent interacts with an LLM and the network"
+vm-border-color: green
+agent-install:
+  template: template/opencode-npm
+agent-firewall:
+  templates:
+    # Starts with the packaged audit-only template. Replace with local/classroom-audit-starter
+    # when you are ready to customize guardrails and transition to an enforcing policy.
+    - template/audit-only

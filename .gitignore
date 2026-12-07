@@ -1,0 +1,8 @@
+# Local artifacts from developing or trying out a shipped template or an example package.
+__pycache__/
+*.py[cod]
+.env
+*.local.json
+build/
+dist/
+*.egg-info/

@@ -1,0 +1,10 @@
+# SAIL builds its builtin catalog from these folders and files, and uploads guest scripts and
+# catalog YAML from the checkout. Keep their line endings unchanged on Windows. Every file in
+# them is treated as text, so keep binary files out of them.
+community_release/catalog/agent-defaults.yaml text eol=lf
+community_release/catalog/agent-firewall.yaml text eol=lf
+community_release/catalog/agent-firewalls/** text eol=lf
+community_release/catalog/agent-templates/** text eol=lf
+community_release/catalog/agents/** text eol=lf
+community_release/catalog/configuration/** text eol=lf
+community_release/catalog/guardrails/** text eol=lf

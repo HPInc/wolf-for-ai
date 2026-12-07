@@ -1,0 +1,49 @@
+# Copyright (c) 2026 HP Development Company, L.P.
+# SPDX-License-Identifier: MIT
+version: 3
+description: "Strict enforcing policy for processing untrusted external documents against prompt injection"
+agent-firewall:
+  id: external-file-review
+  tls-interception:
+    enabled: true
+  routing:
+    uninspected-content-action: block
+
+  egress-policies:
+    - id: file-review-llm
+      purpose: model
+      hosts: [api.openai.com]
+      ports: [443]
+      model-routes:
+        - method: POST
+          path: /v1/chat/completions
+          adapter: openai_chat
+
+  guardrails:
+    - id: pii
+      type: regex-pii
+      enabled: true
+      action: sanitize
+      on-unavailable: block
+    - id: injection
+      type: regex-injection
+      enabled: true
+      action: block
+      on-unavailable: block
+    - id: tools
+      type: tool-allowlist
+      enabled: true
+      action: block
+      on-unavailable: block
+      settings:
+        default-action: block
+
+  pipelines:
+    model-outbound: [pii, injection]
+    model-inbound: [pii, injection]
+    tool-outbound: [tools, pii, injection]
+    tool-inbound: [pii, injection]
+
+  logging:
+    forensic:
+      enabled: false

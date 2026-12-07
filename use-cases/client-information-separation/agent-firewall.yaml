@@ -1,0 +1,91 @@
+# Copyright (c) 2026 HP Development Company, L.P.
+# SPDX-License-Identifier: MIT
+version: 3
+description: "Default-deny client policy restricting email MCP recipients to a single client domain"
+agent-firewall:
+  id: client-acme
+  tls-interception:
+    enabled: true
+  routing:
+    uninspected-content-action: block
+
+  egress-policies:
+    - id: client-llm
+      purpose: model
+      hosts: [api.openai.com]
+      ports: [443]
+      model-routes:
+        - method: POST
+          path: /v1/chat/completions
+          adapter: openai_chat
+
+    # Replace email-mcp.internal.example with your email MCP server over HTTP.
+    # Omit destination-scopes if the server resolves to a public internet address.
+    - id: client-email-mcp
+      purpose: mcp
+      hosts: [email-mcp.internal.example]
+      ports: [443]
+      destination-scopes: [internal]
+
+  guardrails:
+    # Redacts PII in LLM prompts and replies. Deliberately omitted from tool-outbound so
+    # approved @acme.example recipient addresses in send_email are not replaced with [REDACTED_EMAIL].
+    - id: pii
+      type: regex-pii
+      enabled: true
+      action: sanitize
+      on-unavailable: block
+    - id: injection
+      type: regex-injection
+      enabled: true
+      action: block
+      on-unavailable: block
+    - id: tools
+      type: tool-allowlist
+      enabled: true
+      action: block
+      on-unavailable: block
+      settings:
+        default-action: block
+        allowed-tools:
+          - id: send_email
+          - id: read_file
+    - id: tool-arguments
+      type: tool-argument-policy
+      enabled: true
+      action: block
+      on-unavailable: block
+      settings:
+        default-action: block
+        rules:
+          - tool-id: send_email
+            constraints:
+              - pointer: /to
+                required: true
+                maximum-length: 254
+                allowed-patterns: ['^[^@\s,;]+@acme\.example$']
+                denied-patterns: ['[,;]']
+              - pointer: /cc
+                maximum-length: 254
+                allowed-patterns: ['^$|^[^@\s,;]+@acme\.example$']
+                denied-patterns: ['[,;]']
+              - pointer: /bcc
+                maximum-length: 254
+                allowed-patterns: ['^$|^[^@\s,;]+@acme\.example$']
+                denied-patterns: ['[,;]']
+          - tool-id: read_file
+            constraints:
+              - pointer: /path
+                required: true
+                maximum-length: 260
+                allowed-path-prefixes: ['/home/bromine/client-acme/']
+
+  pipelines:
+    model-outbound: [pii, injection]
+    model-inbound: [pii, injection]
+    tool-outbound: [tools, tool-arguments, injection]
+    tool-inbound: [injection]
+
+  logging:
+    forensic:
+      enabled: false

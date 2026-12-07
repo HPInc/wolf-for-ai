@@ -1,0 +1,12 @@
+# Copyright (c) 2026 HP Development Company, L.P.
+# SPDX-License-Identifier: MIT
+#
+version: 1
+agent-name: crewai
+display-name: CrewAI
+description: "A Python framework for teams of role-based AI agents that work together on tasks"
+agent-install:
+  template: template/crewai
+agent-firewall:
+  templates:
+    - template/audit-only

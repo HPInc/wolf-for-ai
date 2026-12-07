@@ -1,0 +1,81 @@
+# Copyright (c) 2026 HP Development Company, L.P.
+# SPDX-License-Identifier: MIT
+#
+version: 3
+description: "Allows GitHub Copilot; logs other internet traffic, but does not block it"
+# Offered only for these agent harness templates by 'sail start --init advanced'.
+for-harness: [openclaw-npm]
+agent-firewall:
+  id: openclaw-copilot
+  # OpenClaw (agent template openclaw-npm) signing in to and using GitHub Copilot.
+  # Use it from an agent file; in OpenClaw, `/auth` opens the GitHub Copilot device-code sign-in.
+  #
+  #   agent-firewall:
+  #     templates:
+  #       - template/openclaw-copilot
+  #
+  # Audit-only mode is deliberately left on for internet destinations so that anything OpenClaw
+  # reaches beyond GitHub Copilot (npm, telemetry, other model providers) is logged as `audit`
+  # (with its destination_scope) and allowed through instead of breaking the agent; guardrail and
+  # content decisions are audited too. internal and host-local stay enforced, so the guest cannot
+  # reach the LAN or the Windows host's own services. `sail start` prints a NOT ENFORCING warning
+  # while this is on. To enforce, add any audited hosts below and set `internet: false`.
+  #
+  # Audit-only mode is independent of `real-dns` (further down): every `real-dns` host is listed
+  # by the egress policy, so those answers work the same with audit-only on or off.
+  audit-only:
+    internet: true
+    internal: false
+    host-local: false
+  tls-interception:
+    enabled: true
+  routing:
+    opaque-body-action: audit
+  egress-policies:
+    # GitHub sign-in (device-code flow) and the Copilot API. Listed, so these are logged as `allow`
+    # and checked against destination-scopes on the address the firewall actually connects to.
+    - id: github-copilot
+      purpose: generic
+      hosts:
+        - github.com
+        - api.github.com
+        - github.githubassets.com            # device-code sign-in page assets (browser only)
+        - api.githubcopilot.com
+        - api.individual.githubcopilot.com
+        - api.business.githubcopilot.com
+        - api.enterprise.githubcopilot.com
+        - copilot-proxy.githubusercontent.com
+        - collector.github.com
+        - avatars.githubusercontent.com
+        - release-assets.githubusercontent.com
+        - user-images.githubusercontent.com
+        - objects.githubusercontent.com
+      ports: [443]
+      destination-scopes: [internet]
+  # Real DNS answers for the hosts OpenClaw's Node runtime contacts: its SSRF guard rejects HP Wolf for AI Community Edition's
+  # synthetic 198.18.0.0/15 answers ("resolves to private/internal/special-use IP").
+  #
+  # Each host is resolved at runtime, on every lookup, and the guest gets the address it resolves
+  # to. A connection to that address is mapped back to the host and checked against the policy
+  # above; hosts that share a GitHub load balancer or CDN address (api.*.githubcopilot.com and
+  # collector.github.com, or the githubusercontent hosts) are told apart by TLS server name.
+  # A hostname the Windows side cannot resolve (e.g. one only in a corporate DNS zone) can instead
+  # be given static addresses; a client that connects to a bare IP needs no real-dns at all --
+  # list the IP in egress-policies:
+  #   - host: copilot.internal.example
+  #     addresses: [203.0.113.10]
+  real-dns:
+    - github.com
+    - api.github.com
+    - api.githubcopilot.com
+    - api.individual.githubcopilot.com
+    - api.business.githubcopilot.com
+    - api.enterprise.githubcopilot.com
+    - copilot-proxy.githubusercontent.com
+    - collector.github.com
+    - avatars.githubusercontent.com
+    - release-assets.githubusercontent.com
+    - user-images.githubusercontent.com
+    - objects.githubusercontent.com
+  # Every other setting (logging, limits, guardrails, pipelines) comes from
+  # the common agent-firewall.yaml.

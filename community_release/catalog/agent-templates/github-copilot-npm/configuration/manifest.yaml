@@ -1,0 +1,44 @@
+# Copyright (c) 2026 HP Development Company, L.P.
+# SPDX-License-Identifier: MIT
+version: 1
+name: github-copilot-defaults
+description: >
+  Non-secret template defaults for the GitHub Copilot CLI. Pre-seeds `$COPILOT_HOME/config.json`
+  (defaulting to `~/.copilot/config.json`; this template's `install.env` pins `COPILOT_HOME` to
+  that same default explicitly) via create-if-missing with only `trustedFolders`, trusting only
+  this guest's own home directory so the CLI's interactive per-folder trust prompt is not hit the
+  first time a session opens in it. `config.json` is the CLI's own state file; since 1.0.93 it
+  reads user preferences only from `$COPILOT_HOME/settings.json`, which is pre-seeded with every
+  other documented config area -- `respectGitignore`, `hooks`/`disableAllHooks`, `experimental`,
+  `memory`, `continueOnAutoMode`/`stayInAutopilot`, `allowedUrls`/`deniedUrls`,
+  `subagents.agents`, and `ide.autoConnect`/`ide.openDiffOnEdit` -- as empty/neutral values or
+  the CLI's own defaults. A wrongly typed value makes the CLI ignore the whole of
+  `settings.json`. Deliberately omits `model`, since HP Wolf for AI Community Edition cannot confirm a safe enum value for the
+  installed release; see `configuration/README.md`. Also pre-seeds
+  `$COPILOT_HOME/mcp-config.json` with an empty `mcpServers` map, and an empty, unlocked default
+  GNOME Keyring so sign-in can store its token on the passwordless autologin desktop. Never sets
+  `COPILOT_ALLOW_ALL`,
+  a model/provider, or any auth token/credential -- authentication remains entirely for the user.
+  Transferred to the micro-VM over SFTP only, before the harness is ever launched -- no guest Python
+  dependency.
+files:
+  - source: copilot.default.json
+    destination: .copilot/config.json
+    mode: "0600"
+    policy: create-if-missing
+  - source: copilot.settings.default.json
+    destination: .copilot/settings.json
+    mode: "0600"
+    policy: create-if-missing
+  - source: copilot.mcp-config.default.json
+    destination: .copilot/mcp-config.json
+    mode: "0600"
+    policy: create-if-missing
+  - source: keyring.default
+    destination: .local/share/keyrings/default
+    mode: "0600"
+    policy: create-if-missing
+  - source: Default_keyring.default.keyring
+    destination: .local/share/keyrings/Default_keyring.keyring
+    mode: "0600"
+    policy: create-if-missing

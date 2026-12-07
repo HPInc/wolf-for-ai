@@ -1,0 +1,26 @@
+# Copyright (c) 2026 HP Development Company, L.P.
+# SPDX-License-Identifier: MIT
+version: 1
+name: opencode-defaults
+description: >
+  Non-secret template defaults for OpenCode 2. Pre-seeds a comprehensive, schema-valid
+  `~/.config/opencode/opencode.json` (`share: "disabled"`, `update: "disable"`, approval required
+  before access outside the project, formatters off) via create-if-missing, plus the remaining
+  config roots -- `policies`, `agents`, `commands`, `instructions`, `mcp.servers`, `plugins`,
+  `shell`, `watcher`, `snapshots`, and `media.image` -- present with schema-valid neutral values.
+  Deliberately omits `enabled_providers`: an empty allowlist hides every provider, while
+  leaving it unset keeps OpenCode's normal provider choices available. Also omits
+  `providers`/`model`/`default_agent`, since HP Wolf for AI Community Edition cannot confirm a safe value for the installed
+  release; see `configuration/README.md`. Also pre-seeds the terminal client's
+  `~/.config/opencode/cli.json` (theme, keybinds, and mouse). Never overwrites an existing
+  config. Transferred to the micro-VM over SFTP only, before the harness is ever launched -- no guest
+  Python dependency.
+files:
+  - source: opencode.default.json
+    destination: .config/opencode/opencode.json
+    mode: "0600"
+    policy: create-if-missing
+  - source: opencode.cli.default.json
+    destination: .config/opencode/cli.json
+    mode: "0600"
+    policy: create-if-missing

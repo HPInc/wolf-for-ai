@@ -1,0 +1,12 @@
+# Copyright (c) 2026 HP Development Company, L.P.
+# SPDX-License-Identifier: MIT
+#
+version: 1
+agent-name: openclaw
+display-name: OpenClaw
+description: "A personal AI assistant that does tasks for you, like email and calendar"
+agent-install:
+  template: template/openclaw-npm
+agent-firewall:
+  templates:
+    - template/audit-only

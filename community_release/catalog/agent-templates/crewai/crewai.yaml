@@ -1,0 +1,56 @@
+# Copyright (c) 2026 HP Development Company, L.P.
+# SPDX-License-Identifier: MIT
+version: 1
+template-id: crewai
+display-name: "CrewAI"
+description: >
+  Installs the CrewAI command-line tool so the user can build their own crews. It creates no
+  project: the terminal opens in `~/crewai`, where `new-crew` connects an AI model (GitHub Copilot
+  sign-in or a provider API key), lists the models it can use and then starts CrewAI's own guided
+  `crewai create crew` with that model, or the user runs a project they bring. See
+  configuration/README.md.
+  CrewAI is installed with `uv tool install` into its own environment under
+  `$HOME/.local/share/uv/tools`, because the unprivileged guest user cannot write to the system
+  Python. `uv` is not a Debian package, so the install step fetches it with Astral's installer and
+  fails closed if that fails. `interpreter: none` runs the `crewai` console script directly; its
+  shebang already names the tool environment's Python. The install pins `crewai==1.15.47` so an
+  upstream release cannot change the CLI underneath this template. Generated projects
+  use the installed CrewAI version as their minimum and stay on the 1.x series.
+  `installer-args` pins the tool to the
+  guest's Python 3.13: uv may otherwise download Python 3.14, where ChromaDB's Pydantic v1 code
+  crashes `crewai chat`. `python3` stays a prerequisite because projects' environments use it.
+next-steps: >
+  To create a crew (a team of AI agents), run 'new-crew' in the micro-VM window. You choose the AI
+  model, then describe the agents and their tasks.
+install:
+  method: pip
+  installer-tool: uv
+  package: "crewai==1.15.47"
+  installer-args: ["--python", "3.13"]
+  entry-point: "$HOME/.local/bin/crewai"
+  # Shows the installed version instead of the full CLI help; the shell that follows prints
+  # the welcome (configuration/crewai-shell.sh).
+  args: ["version"]
+  interpreter: none
+  interactive-shell: true
+  working-directory: "crewai"
+  env:
+    # Select Python's native, detached Chromium controller, not its noisy xdg-open fallback.
+    BROWSER: chromium
+    SAIL_CREWAI_WELCOME: "1"
+    # configuration/crewai-shell.sh exports these too, for terminals the launcher did not start;
+    # they are set here as well because the launcher runs `crewai version` before ~/.bashrc.
+    CREWAI_DISABLE_TELEMETRY: "true"
+    CREWAI_TRACING_ENABLED: "false"
+    OTEL_SDK_DISABLED: "true"
+    # Use LiteLLM's bundled price list; see configuration/crewai-shell.sh.
+    LITELLM_LOCAL_MODEL_COST_MAP: "True"
+    # CrewAI's paid cloud (CrewAI AMP) is not supported: an address that refuses connections.
+    CREWAI_PLUS_URL: "http://127.0.0.1:9"
+prerequisites:
+  - python3
+  - chromium
+  # Developers clone their CrewAI projects into ~/crewai.
+  - git
+window:
+  title-format: "{display_name} - {agent_name}"

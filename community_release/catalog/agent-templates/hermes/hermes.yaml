@@ -1,0 +1,67 @@
+# Copyright (c) 2026 HP Development Company, L.P.
+# SPDX-License-Identifier: MIT
+version: 1
+template-id: hermes
+display-name: "Hermes"
+description: >
+  Installs Hermes via its published installer script
+  (the script `curl -fsSL https://hermes-agent.nousresearch.com/install.sh | bash` runs, fetched
+  from the hermes-agent repository at a pinned release commit), staged through SFTP and
+  run only by the guest's own XFCE autostart entry -- the same bash-method, no-exec-channel
+  pattern. This source was explicitly approved for use in
+  this project. install.script-args passes --non-interactive and --skip-setup through install.sh
+  (`bash -s -- "$@"`); both are required, and neither alone is sufficient (confirmed against a
+  real micro-VM): --non-interactive only gates the installer's own
+  `prompt_yes_no` helper (used for plain yes/no confirmations), but the interactive "setup wizard"
+  (API keys/messaging config) deliberately reads from /dev/tty directly instead of stdin,
+  specifically so it still works when the installer itself is piped (`curl | bash`) -- and HP Wolf for AI Community Edition's
+  guest-side autostart runs this inside a real xfce4-terminal, so a real /dev/tty always exists.
+  Only --skip-setup (a separate installer flag) disables that wizard; a user can still run
+  `hermes setup` manually later from the guest's own terminal. The
+  `hermes-agent.nousresearch.com/install.sh` URL always serves the latest installer, so the
+  bundled `install.sh` instead fetches the same script (`scripts/install.sh` in
+  NousResearch/hermes-agent) from raw.githubusercontent.com at the commit in its `HERMES_COMMIT`
+  variable, `a6d60eda2aa6d0bf59189a79647ca8e35600a141` (tag `v0.23.6`), and passes the installer's
+  own `--commit` flag with that commit. The installer and the Hermes checkout it clones therefore
+  cannot drift apart. `--commit` checks out exactly that commit (detached), also over an existing
+  checkout, whether that is newer or older. Update `HERMES_COMMIT` to adopt a newer release
+  and verify it in a micro-VM. The
+  template's prerequisites list
+  declares the upstream installer's system-package needs (curl, ripgrep, ffmpeg, git, build
+  tools), so they are apt-installed in the guest before the upstream installer runs and it never
+  reaches a sudo password prompt. `curl` is required twice over: this template's own `install.sh`
+  wrapper is itself a `curl -fsSL ... | bash` invocation, and the upstream installer separately
+  uses `curl` to fetch Astral's `uv` installer -- neither is optional, and curl is NOT part of the
+  documented guaranteed base image, so it must be declared here
+  rather than assumed. The entry-point below is a best-effort assumed install location (a common
+  convention for curl|bash installers); the post-install check verifies it exists at create time.
+  `install.env` sets `HERMES_HOME` to an explicit guest-local
+  state directory (already the effective default, but set explicitly so a future CLI default
+  change can't silently point it elsewhere -- mirroring the OpenClaw template's own state-dir
+  convention). The bundled `configuration/manifest.yaml` transfers a minimal `config.yaml`
+  directly over SFTP (create-if-missing) that pins `terminal.backend: local` so Hermes executes
+  inside this micro-VM rather than assuming a nested Docker/SSH backend is available; see that
+  manifest for details. Deliberately NOT covered by this template's static configuration:
+  provider/model API keys. Confirmed live: after --skip-setup, Hermes's own first real launch
+  still prompts for a provider ("set up a provider") since no credentials exist yet -- this is
+  expected and correct, not a gap. Provider keys are secrets, this project's configuration layers
+  must not contain secrets, and HP Wolf for AI Community Edition has no exec channel into the guest to answer an interactive
+  prompt even if it wanted to; the user completes this once, directly in the guest's own terminal,
+  the same way a human would on a bare-metal install.
+install:
+  method: bash
+  script: install.sh
+  entry-point: "$HOME/.local/bin/hermes"
+  script-args: ["--non-interactive", "--skip-setup"]
+  env:
+    HERMES_HOME: "$HOME/.hermes"
+prerequisites:
+  - curl
+  - ripgrep
+  - ffmpeg
+  - git
+  - build-essential
+  - python3-dev
+  - libffi-dev
+window:
+  title-format: "{display_name} - {agent_name}"

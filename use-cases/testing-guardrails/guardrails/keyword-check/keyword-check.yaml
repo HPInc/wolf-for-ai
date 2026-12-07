@@ -1,0 +1,8 @@
+# Copyright (c) 2026 HP Development Company, L.P.
+# SPDX-License-Identifier: MIT
+version: 1
+name: keyword-check
+description: "Example local Python guardrail that flags a synthetic test marker for guardrail benchmarking."
+entry-point: keyword-check.py
+language: python
+enabled: true

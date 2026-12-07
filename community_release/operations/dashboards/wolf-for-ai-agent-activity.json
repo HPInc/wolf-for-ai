@@ -1,0 +1,1095 @@
+{
+  "id": null,
+  "title": "Wolf for AI Agent Activity",
+  "description": "Experimental example: may not work, is not expected to be tested as part of Wolf for AI releases, and is not a supported feature of the Wolf for AI community release. Public firewall decisions for Wolf for AI agents recorded in the database. Use the Agent and micro-VM instance selectors; the audit table is resolved automatically.",
+  "tags": [
+    "Wolf for AI",
+    "agent-firewall",
+    "SQLite"
+  ],
+  "timezone": "browser",
+  "editable": true,
+  "graphTooltip": 1,
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "timepicker": {
+    "refresh_intervals": [
+      "5s",
+      "10s",
+      "30s",
+      "1m"
+    ]
+  },
+  "annotations": {
+    "list": []
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "agent",
+        "label": "Agent",
+        "type": "query",
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "wolf-for-ai-sqlite"
+        },
+        "query": "SELECT agent_name FROM agent_firewall_instances WHERE COALESCE(updated_at, created_at) >= strftime('%Y-%m-%dT%H:%M:%S', $__from/1000, 'unixepoch') GROUP BY agent_name ORDER BY MAX(COALESCE(updated_at, created_at)) DESC;",
+        "definition": "SELECT agent_name FROM agent_firewall_instances WHERE COALESCE(updated_at, created_at) >= strftime('%Y-%m-%dT%H:%M:%S', $__from/1000, 'unixepoch') GROUP BY agent_name ORDER BY MAX(COALESCE(updated_at, created_at)) DESC;",
+        "refresh": 2,
+        "sort": 0,
+        "regex": "",
+        "options": [],
+        "current": {},
+        "multi": false,
+        "includeAll": false,
+        "hide": 0
+      },
+      {
+        "name": "instance",
+        "label": "micro-VM instance",
+        "type": "query",
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "wolf-for-ai-sqlite"
+        },
+        "query": "SELECT instance_id FROM agent_firewall_instances WHERE agent_name = ${agent:sqlstring} AND COALESCE(updated_at, created_at) >= strftime('%Y-%m-%dT%H:%M:%S', $__from/1000, 'unixepoch') ORDER BY COALESCE(updated_at, created_at) DESC;",
+        "definition": "SELECT instance_id FROM agent_firewall_instances WHERE agent_name = ${agent:sqlstring} AND COALESCE(updated_at, created_at) >= strftime('%Y-%m-%dT%H:%M:%S', $__from/1000, 'unixepoch') ORDER BY COALESCE(updated_at, created_at) DESC;",
+        "refresh": 2,
+        "sort": 0,
+        "regex": "",
+        "options": [],
+        "current": {},
+        "multi": false,
+        "includeAll": false,
+        "hide": 0
+      },
+      {
+        "name": "agent_table",
+        "label": "Audit table",
+        "type": "query",
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "wolf-for-ai-sqlite"
+        },
+        "query": "SELECT physical_table_name FROM agent_firewall_instances ORDER BY (agent_name = ${agent:sqlstring} AND instance_id = ${instance:sqlstring}) DESC, created_at DESC LIMIT 1;",
+        "definition": "SELECT physical_table_name FROM agent_firewall_instances ORDER BY (agent_name = ${agent:sqlstring} AND instance_id = ${instance:sqlstring}) DESC, created_at DESC LIMIT 1;",
+        "refresh": 2,
+        "sort": 0,
+        "regex": "/^agent_firewall_records_[1-9][0-9]*_[0-9a-f]{16}$/",
+        "options": [],
+        "current": {},
+        "multi": false,
+        "includeAll": false,
+        "hide": 2
+      },
+      {
+        "name": "destination",
+        "label": "Destination filter",
+        "type": "textbox",
+        "query": "",
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "hide": 0
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "",
+      "type": "text",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 3
+      },
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "wolf-for-ai-sqlite"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Not recorded"
+        },
+        "overrides": []
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "# Wolf for AI  /  Agent activity\nAgent: **${agent}**  /  Instance: `${instance}`"
+      }
+    },
+    {
+      "id": 2,
+      "title": "External add-on",
+      "type": "text",
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 8,
+        "h": 3
+      },
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "wolf-for-ai-sqlite"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Not recorded"
+        },
+        "overrides": []
+      },
+      "options": {
+        "mode": "html",
+        "content": "<strong>Live SQLite - 5s refresh</strong><br>Public firewall decisions"
+      }
+    },
+    {
+      "id": 10,
+      "title": "Decisions",
+      "type": "stat",
+      "gridPos": {
+        "x": 0,
+        "y": 3,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "wolf-for-ai-sqlite"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#73BF69"
+          },
+          "mappings": [],
+          "noValue": "No recorded event",
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "wolf-for-ai-sqlite"
+          },
+          "rawQueryText": "WITH public_decisions AS (SELECT ${instance:sqlstring} AS instance_id,\"timestamp\",\"record_id\",\"event_group_id\",\"agent_name\",\"runtime_vmid\",\"flow_direction\",\"flow_target\",\"transport\",\"route\",\"upstream_host\",\"destination_port\",\"request_id\",\"network_policy_id\",\"network_purpose\",\"model_protocol\",\"outcome\",\"blocked\",\"guardrail_id\",\"guardrail_type\",\"reason_code\" FROM \"${agent_table:raw}\" WHERE record_kind='public' AND EXISTS (SELECT 1 FROM agent_firewall_instances WHERE agent_name=${agent:sqlstring} AND instance_id=${instance:sqlstring} AND physical_table_name=${agent_table:sqlstring})), scoped AS (SELECT *,CAST(strftime('%s',timestamp) AS INTEGER) AS epoch FROM public_decisions WHERE instance_id IN (${instance:sqlstring}) AND (${destination:sqlstring}='' OR upstream_host=${destination:sqlstring})), selected AS (SELECT * FROM scoped WHERE epoch >= $__from/1000 AND epoch <= $__to/1000) SELECT count(*) AS \"Recorded decisions\" FROM selected",
+          "queryText": "WITH public_decisions AS (SELECT ${instance:sqlstring} AS instance_id,\"timestamp\",\"record_id\",\"event_group_id\",\"agent_name\",\"runtime_vmid\",\"flow_direction\",\"flow_target\",\"transport\",\"route\",\"upstream_host\",\"destination_port\",\"request_id\",\"network_policy_id\",\"network_purpose\",\"model_protocol\",\"outcome\",\"blocked\",\"guardrail_id\",\"guardrail_type\",\"reason_code\" FROM \"${agent_table:raw}\" WHERE record_kind='public' AND EXISTS (SELECT 1 FROM agent_firewall_instances WHERE agent_name=${agent:sqlstring} AND instance_id=${instance:sqlstring} AND physical_table_name=${agent_table:sqlstring})), scoped AS (SELECT *,CAST(strftime('%s',timestamp) AS INTEGER) AS epoch FROM public_decisions WHERE instance_id IN (${instance:sqlstring}) AND (${destination:sqlstring}='' OR upstream_host=${destination:sqlstring})), selected AS (SELECT * FROM scoped WHERE epoch >= $__from/1000 AND epoch <= $__to/1000) SELECT count(*) AS \"Recorded decisions\" FROM selected",
+          "queryType": "table",
+          "timeColumns": []
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "title": "Allowed",
+      "type": "stat",
+      "gridPos": {
+        "x": 4,
+        "y": 3,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "wolf-for-ai-sqlite"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#73BF69"
+          },
+          "mappings": [],
+          "noValue": "No recorded event",
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "wolf-for-ai-sqlite"
+          },
+          "rawQueryText": "WITH public_decisions AS (SELECT ${instance:sqlstring} AS instance_id,\"timestamp\",\"record_id\",\"event_group_id\",\"agent_name\",\"runtime_vmid\",\"flow_direction\",\"flow_target\",\"transport\",\"route\",\"upstream_host\",\"destination_port\",\"request_id\",\"network_policy_id\",\"network_purpose\",\"model_protocol\",\"outcome\",\"blocked\",\"guardrail_id\",\"guardrail_type\",\"reason_code\" FROM \"${agent_table:raw}\" WHERE record_kind='public' AND EXISTS (SELECT 1 FROM agent_firewall_instances WHERE agent_name=${agent:sqlstring} AND instance_id=${instance:sqlstring} AND physical_table_name=${agent_table:sqlstring})), scoped AS (SELECT *,CAST(strftime('%s',timestamp) AS INTEGER) AS epoch FROM public_decisions WHERE instance_id IN (${instance:sqlstring}) AND (${destination:sqlstring}='' OR upstream_host=${destination:sqlstring})), selected AS (SELECT * FROM scoped WHERE epoch >= $__from/1000 AND epoch <= $__to/1000) SELECT count(*) AS \"Allowed decisions\" FROM selected WHERE outcome='allow'",
+          "queryText": "WITH public_decisions AS (SELECT ${instance:sqlstring} AS instance_id,\"timestamp\",\"record_id\",\"event_group_id\",\"agent_name\",\"runtime_vmid\",\"flow_direction\",\"flow_target\",\"transport\",\"route\",\"upstream_host\",\"destination_port\",\"request_id\",\"network_policy_id\",\"network_purpose\",\"model_protocol\",\"outcome\",\"blocked\",\"guardrail_id\",\"guardrail_type\",\"reason_code\" FROM \"${agent_table:raw}\" WHERE record_kind='public' AND EXISTS (SELECT 1 FROM agent_firewall_instances WHERE agent_name=${agent:sqlstring} AND instance_id=${instance:sqlstring} AND physical_table_name=${agent_table:sqlstring})), scoped AS (SELECT *,CAST(strftime('%s',timestamp) AS INTEGER) AS epoch FROM public_decisions WHERE instance_id IN (${instance:sqlstring}) AND (${destination:sqlstring}='' OR upstream_host=${destination:sqlstring})), selected AS (SELECT * FROM scoped WHERE epoch >= $__from/1000 AND epoch <= $__to/1000) SELECT count(*) AS \"Allowed decisions\" FROM selected WHERE outcome='allow'",
+          "queryType": "table",
+          "timeColumns": []
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "title": "Blocked",
+      "type": "stat",
+      "gridPos": {
+        "x": 8,
+        "y": 3,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "wolf-for-ai-sqlite"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#F2495C"
+          },
+          "mappings": [],
+          "noValue": "No recorded event",
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "wolf-for-ai-sqlite"
+          },
+          "rawQueryText": "WITH public_decisions AS (SELECT ${instance:sqlstring} AS instance_id,\"timestamp\",\"record_id\",\"event_group_id\",\"agent_name\",\"runtime_vmid\",\"flow_direction\",\"flow_target\",\"transport\",\"route\",\"upstream_host\",\"destination_port\",\"request_id\",\"network_policy_id\",\"network_purpose\",\"model_protocol\",\"outcome\",\"blocked\",\"guardrail_id\",\"guardrail_type\",\"reason_code\" FROM \"${agent_table:raw}\" WHERE record_kind='public' AND EXISTS (SELECT 1 FROM agent_firewall_instances WHERE agent_name=${agent:sqlstring} AND instance_id=${instance:sqlstring} AND physical_table_name=${agent_table:sqlstring})), scoped AS (SELECT *,CAST(strftime('%s',timestamp) AS INTEGER) AS epoch FROM public_decisions WHERE instance_id IN (${instance:sqlstring}) AND (${destination:sqlstring}='' OR upstream_host=${destination:sqlstring})), selected AS (SELECT * FROM scoped WHERE epoch >= $__from/1000 AND epoch <= $__to/1000) SELECT count(*) AS \"Blocked decisions\" FROM selected WHERE outcome='block'",
+          "queryText": "WITH public_decisions AS (SELECT ${instance:sqlstring} AS instance_id,\"timestamp\",\"record_id\",\"event_group_id\",\"agent_name\",\"runtime_vmid\",\"flow_direction\",\"flow_target\",\"transport\",\"route\",\"upstream_host\",\"destination_port\",\"request_id\",\"network_policy_id\",\"network_purpose\",\"model_protocol\",\"outcome\",\"blocked\",\"guardrail_id\",\"guardrail_type\",\"reason_code\" FROM \"${agent_table:raw}\" WHERE record_kind='public' AND EXISTS (SELECT 1 FROM agent_firewall_instances WHERE agent_name=${agent:sqlstring} AND instance_id=${instance:sqlstring} AND physical_table_name=${agent_table:sqlstring})), scoped AS (SELECT *,CAST(strftime('%s',timestamp) AS INTEGER) AS epoch FROM public_decisions WHERE instance_id IN (${instance:sqlstring}) AND (${destination:sqlstring}='' OR upstream_host=${destination:sqlstring})), selected AS (SELECT * FROM scoped WHERE epoch >= $__from/1000 AND epoch <= $__to/1000) SELECT count(*) AS \"Blocked decisions\" FROM selected WHERE outcome='block'",
+          "queryType": "table",
+          "timeColumns": []
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "title": "Audited",
+      "type": "stat",
+      "gridPos": {
+        "x": 12,
+        "y": 3,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "wolf-for-ai-sqlite"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#FF9830"
+          },
+          "mappings": [],
+          "noValue": "No recorded event",
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "wolf-for-ai-sqlite"
+          },
+          "rawQueryText": "WITH public_decisions AS (SELECT ${instance:sqlstring} AS instance_id,\"timestamp\",\"record_id\",\"event_group_id\",\"agent_name\",\"runtime_vmid\",\"flow_direction\",\"flow_target\",\"transport\",\"route\",\"upstream_host\",\"destination_port\",\"request_id\",\"network_policy_id\",\"network_purpose\",\"model_protocol\",\"outcome\",\"blocked\",\"guardrail_id\",\"guardrail_type\",\"reason_code\" FROM \"${agent_table:raw}\" WHERE record_kind='public' AND EXISTS (SELECT 1 FROM agent_firewall_instances WHERE agent_name=${agent:sqlstring} AND instance_id=${instance:sqlstring} AND physical_table_name=${agent_table:sqlstring})), scoped AS (SELECT *,CAST(strftime('%s',timestamp) AS INTEGER) AS epoch FROM public_decisions WHERE instance_id IN (${instance:sqlstring}) AND (${destination:sqlstring}='' OR upstream_host=${destination:sqlstring})), selected AS (SELECT * FROM scoped WHERE epoch >= $__from/1000 AND epoch <= $__to/1000) SELECT count(*) AS \"Audited decisions\" FROM selected WHERE outcome='audit'",
+          "queryText": "WITH public_decisions AS (SELECT ${instance:sqlstring} AS instance_id,\"timestamp\",\"record_id\",\"event_group_id\",\"agent_name\",\"runtime_vmid\",\"flow_direction\",\"flow_target\",\"transport\",\"route\",\"upstream_host\",\"destination_port\",\"request_id\",\"network_policy_id\",\"network_purpose\",\"model_protocol\",\"outcome\",\"blocked\",\"guardrail_id\",\"guardrail_type\",\"reason_code\" FROM \"${agent_table:raw}\" WHERE record_kind='public' AND EXISTS (SELECT 1 FROM agent_firewall_instances WHERE agent_name=${agent:sqlstring} AND instance_id=${instance:sqlstring} AND physical_table_name=${agent_table:sqlstring})), scoped AS (SELECT *,CAST(strftime('%s',timestamp) AS INTEGER) AS epoch FROM public_decisions WHERE instance_id IN (${instance:sqlstring}) AND (${destination:sqlstring}='' OR upstream_host=${destination:sqlstring})), selected AS (SELECT * FROM scoped WHERE epoch >= $__from/1000 AND epoch <= $__to/1000) SELECT count(*) AS \"Audited decisions\" FROM selected WHERE outcome='audit'",
+          "queryType": "table",
+          "timeColumns": []
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "title": "Event age",
+      "type": "stat",
+      "gridPos": {
+        "x": 16,
+        "y": 3,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "wolf-for-ai-sqlite"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "noValue": "No recorded event",
+          "unit": "s",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 30
+              },
+              {
+                "color": "red",
+                "value": 120
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "wolf-for-ai-sqlite"
+          },
+          "rawQueryText": "WITH public_decisions AS (SELECT ${instance:sqlstring} AS instance_id,\"timestamp\",\"record_id\",\"event_group_id\",\"agent_name\",\"runtime_vmid\",\"flow_direction\",\"flow_target\",\"transport\",\"route\",\"upstream_host\",\"destination_port\",\"request_id\",\"network_policy_id\",\"network_purpose\",\"model_protocol\",\"outcome\",\"blocked\",\"guardrail_id\",\"guardrail_type\",\"reason_code\" FROM \"${agent_table:raw}\" WHERE record_kind='public' AND EXISTS (SELECT 1 FROM agent_firewall_instances WHERE agent_name=${agent:sqlstring} AND instance_id=${instance:sqlstring} AND physical_table_name=${agent_table:sqlstring})), scoped AS (SELECT *,CAST(strftime('%s',timestamp) AS INTEGER) AS epoch FROM public_decisions WHERE instance_id IN (${instance:sqlstring}) AND (${destination:sqlstring}='' OR upstream_host=${destination:sqlstring})), selected AS (SELECT * FROM scoped WHERE epoch >= $__from/1000 AND epoch <= $__to/1000) SELECT CASE WHEN max(epoch) IS NULL THEN NULL ELSE max(0,CAST(strftime('%s','now') AS INTEGER)-max(epoch)) END AS \"Latest decision age\" FROM scoped",
+          "queryText": "WITH public_decisions AS (SELECT ${instance:sqlstring} AS instance_id,\"timestamp\",\"record_id\",\"event_group_id\",\"agent_name\",\"runtime_vmid\",\"flow_direction\",\"flow_target\",\"transport\",\"route\",\"upstream_host\",\"destination_port\",\"request_id\",\"network_policy_id\",\"network_purpose\",\"model_protocol\",\"outcome\",\"blocked\",\"guardrail_id\",\"guardrail_type\",\"reason_code\" FROM \"${agent_table:raw}\" WHERE record_kind='public' AND EXISTS (SELECT 1 FROM agent_firewall_instances WHERE agent_name=${agent:sqlstring} AND instance_id=${instance:sqlstring} AND physical_table_name=${agent_table:sqlstring})), scoped AS (SELECT *,CAST(strftime('%s',timestamp) AS INTEGER) AS epoch FROM public_decisions WHERE instance_id IN (${instance:sqlstring}) AND (${destination:sqlstring}='' OR upstream_host=${destination:sqlstring})), selected AS (SELECT * FROM scoped WHERE epoch >= $__from/1000 AND epoch <= $__to/1000) SELECT CASE WHEN max(epoch) IS NULL THEN NULL ELSE max(0,CAST(strftime('%s','now') AS INTEGER)-max(epoch)) END AS \"Latest decision age\" FROM scoped",
+          "queryType": "table",
+          "timeColumns": []
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "title": "Read at",
+      "type": "stat",
+      "gridPos": {
+        "x": 20,
+        "y": 3,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "wolf-for-ai-sqlite"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#5794F2"
+          },
+          "mappings": [],
+          "noValue": "No recorded event",
+          "unit": "dateTimeAsLocal"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "wolf-for-ai-sqlite"
+          },
+          "rawQueryText": "WITH public_decisions AS (SELECT ${instance:sqlstring} AS instance_id,\"timestamp\",\"record_id\",\"event_group_id\",\"agent_name\",\"runtime_vmid\",\"flow_direction\",\"flow_target\",\"transport\",\"route\",\"upstream_host\",\"destination_port\",\"request_id\",\"network_policy_id\",\"network_purpose\",\"model_protocol\",\"outcome\",\"blocked\",\"guardrail_id\",\"guardrail_type\",\"reason_code\" FROM \"${agent_table:raw}\" WHERE record_kind='public' AND EXISTS (SELECT 1 FROM agent_firewall_instances WHERE agent_name=${agent:sqlstring} AND instance_id=${instance:sqlstring} AND physical_table_name=${agent_table:sqlstring})), scoped AS (SELECT *,CAST(strftime('%s',timestamp) AS INTEGER) AS epoch FROM public_decisions WHERE instance_id IN (${instance:sqlstring}) AND (${destination:sqlstring}='' OR upstream_host=${destination:sqlstring})), selected AS (SELECT * FROM scoped WHERE epoch >= $__from/1000 AND epoch <= $__to/1000) SELECT CAST(strftime('%s','now') AS INTEGER)*1000 AS \"Database read at\"",
+          "queryText": "WITH public_decisions AS (SELECT ${instance:sqlstring} AS instance_id,\"timestamp\",\"record_id\",\"event_group_id\",\"agent_name\",\"runtime_vmid\",\"flow_direction\",\"flow_target\",\"transport\",\"route\",\"upstream_host\",\"destination_port\",\"request_id\",\"network_policy_id\",\"network_purpose\",\"model_protocol\",\"outcome\",\"blocked\",\"guardrail_id\",\"guardrail_type\",\"reason_code\" FROM \"${agent_table:raw}\" WHERE record_kind='public' AND EXISTS (SELECT 1 FROM agent_firewall_instances WHERE agent_name=${agent:sqlstring} AND instance_id=${instance:sqlstring} AND physical_table_name=${agent_table:sqlstring})), scoped AS (SELECT *,CAST(strftime('%s',timestamp) AS INTEGER) AS epoch FROM public_decisions WHERE instance_id IN (${instance:sqlstring}) AND (${destination:sqlstring}='' OR upstream_host=${destination:sqlstring})), selected AS (SELECT * FROM scoped WHERE epoch >= $__from/1000 AND epoch <= $__to/1000) SELECT CAST(strftime('%s','now') AS INTEGER)*1000 AS \"Database read at\"",
+          "queryType": "table",
+          "timeColumns": []
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "title": "Decision activity  /  10 second buckets",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 7,
+        "w": 16,
+        "h": 8
+      },
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "wolf-for-ai-sqlite"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "noValue": "No recorded events",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "bars",
+            "barAlignment": 0,
+            "lineWidth": 1,
+            "fillOpacity": 75,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            },
+            "axisLabel": "Decisions / 10 seconds",
+            "axisPlacement": "auto",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Allowed"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#73BF69"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Blocked"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#F2495C"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Audited"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#FF9830"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Sanitized"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#5794F2"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "sum"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "wolf-for-ai-sqlite"
+          },
+          "rawQueryText": "WITH public_decisions AS (SELECT ${instance:sqlstring} AS instance_id,\"timestamp\",\"record_id\",\"event_group_id\",\"agent_name\",\"runtime_vmid\",\"flow_direction\",\"flow_target\",\"transport\",\"route\",\"upstream_host\",\"destination_port\",\"request_id\",\"network_policy_id\",\"network_purpose\",\"model_protocol\",\"outcome\",\"blocked\",\"guardrail_id\",\"guardrail_type\",\"reason_code\" FROM \"${agent_table:raw}\" WHERE record_kind='public' AND EXISTS (SELECT 1 FROM agent_firewall_instances WHERE agent_name=${agent:sqlstring} AND instance_id=${instance:sqlstring} AND physical_table_name=${agent_table:sqlstring})), scoped AS (SELECT *,CAST(strftime('%s',timestamp) AS INTEGER) AS epoch FROM public_decisions WHERE instance_id IN (${instance:sqlstring}) AND (${destination:sqlstring}='' OR upstream_host=${destination:sqlstring})), selected AS (SELECT * FROM scoped WHERE epoch >= $__from/1000 AND epoch <= $__to/1000) SELECT CAST(epoch/10 AS INTEGER)*10 AS time,SUM(outcome='allow') AS Allowed,SUM(outcome='block') AS Blocked,SUM(outcome='audit') AS Audited,SUM(outcome='sanitize') AS Sanitized FROM selected GROUP BY 1 ORDER BY 1",
+          "queryText": "WITH public_decisions AS (SELECT ${instance:sqlstring} AS instance_id,\"timestamp\",\"record_id\",\"event_group_id\",\"agent_name\",\"runtime_vmid\",\"flow_direction\",\"flow_target\",\"transport\",\"route\",\"upstream_host\",\"destination_port\",\"request_id\",\"network_policy_id\",\"network_purpose\",\"model_protocol\",\"outcome\",\"blocked\",\"guardrail_id\",\"guardrail_type\",\"reason_code\" FROM \"${agent_table:raw}\" WHERE record_kind='public' AND EXISTS (SELECT 1 FROM agent_firewall_instances WHERE agent_name=${agent:sqlstring} AND instance_id=${instance:sqlstring} AND physical_table_name=${agent_table:sqlstring})), scoped AS (SELECT *,CAST(strftime('%s',timestamp) AS INTEGER) AS epoch FROM public_decisions WHERE instance_id IN (${instance:sqlstring}) AND (${destination:sqlstring}='' OR upstream_host=${destination:sqlstring})), selected AS (SELECT * FROM scoped WHERE epoch >= $__from/1000 AND epoch <= $__to/1000) SELECT CAST(epoch/10 AS INTEGER)*10 AS time,SUM(outcome='allow') AS Allowed,SUM(outcome='block') AS Blocked,SUM(outcome='audit') AS Audited,SUM(outcome='sanitize') AS Sanitized FROM selected GROUP BY 1 ORDER BY 1",
+          "queryType": "time series",
+          "timeColumns": [
+            "time"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "title": "Recorded decision mix",
+      "type": "piechart",
+      "gridPos": {
+        "x": 16,
+        "y": 7,
+        "w": 8,
+        "h": 8
+      },
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "wolf-for-ai-sqlite"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "allow": {
+                  "text": "Allow",
+                  "color": "green"
+                },
+                "block": {
+                  "text": "Block",
+                  "color": "red"
+                },
+                "audit": {
+                  "text": "Audit",
+                  "color": "orange"
+                },
+                "sanitize": {
+                  "text": "Sanitize",
+                  "color": "blue"
+                }
+              }
+            }
+          ],
+          "noValue": "No recorded events"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "allow"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              },
+              {
+                "id": "displayName",
+                "value": "Allow"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "block"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              },
+              {
+                "id": "displayName",
+                "value": "Block"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "audit"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              },
+              {
+                "id": "displayName",
+                "value": "Audit"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "sanitize"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              },
+              {
+                "id": "displayName",
+                "value": "Sanitize"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "pieType": "donut",
+        "displayLabels": [
+          "name",
+          "percent"
+        ],
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "values": [
+            "value"
+          ]
+        },
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "wolf-for-ai-sqlite"
+          },
+          "rawQueryText": "WITH public_decisions AS (SELECT ${instance:sqlstring} AS instance_id,\"timestamp\",\"record_id\",\"event_group_id\",\"agent_name\",\"runtime_vmid\",\"flow_direction\",\"flow_target\",\"transport\",\"route\",\"upstream_host\",\"destination_port\",\"request_id\",\"network_policy_id\",\"network_purpose\",\"model_protocol\",\"outcome\",\"blocked\",\"guardrail_id\",\"guardrail_type\",\"reason_code\" FROM \"${agent_table:raw}\" WHERE record_kind='public' AND EXISTS (SELECT 1 FROM agent_firewall_instances WHERE agent_name=${agent:sqlstring} AND instance_id=${instance:sqlstring} AND physical_table_name=${agent_table:sqlstring})), scoped AS (SELECT *,CAST(strftime('%s',timestamp) AS INTEGER) AS epoch FROM public_decisions WHERE instance_id IN (${instance:sqlstring}) AND (${destination:sqlstring}='' OR upstream_host=${destination:sqlstring})), selected AS (SELECT * FROM scoped WHERE epoch >= $__from/1000 AND epoch <= $__to/1000) SELECT SUM(CASE WHEN outcome='allow' THEN 1 ELSE 0 END) AS allow,SUM(CASE WHEN outcome='block' THEN 1 ELSE 0 END) AS block,SUM(CASE WHEN outcome='audit' THEN 1 ELSE 0 END) AS audit,SUM(CASE WHEN outcome='sanitize' THEN 1 ELSE 0 END) AS sanitize FROM selected",
+          "queryText": "WITH public_decisions AS (SELECT ${instance:sqlstring} AS instance_id,\"timestamp\",\"record_id\",\"event_group_id\",\"agent_name\",\"runtime_vmid\",\"flow_direction\",\"flow_target\",\"transport\",\"route\",\"upstream_host\",\"destination_port\",\"request_id\",\"network_policy_id\",\"network_purpose\",\"model_protocol\",\"outcome\",\"blocked\",\"guardrail_id\",\"guardrail_type\",\"reason_code\" FROM \"${agent_table:raw}\" WHERE record_kind='public' AND EXISTS (SELECT 1 FROM agent_firewall_instances WHERE agent_name=${agent:sqlstring} AND instance_id=${instance:sqlstring} AND physical_table_name=${agent_table:sqlstring})), scoped AS (SELECT *,CAST(strftime('%s',timestamp) AS INTEGER) AS epoch FROM public_decisions WHERE instance_id IN (${instance:sqlstring}) AND (${destination:sqlstring}='' OR upstream_host=${destination:sqlstring})), selected AS (SELECT * FROM scoped WHERE epoch >= $__from/1000 AND epoch <= $__to/1000) SELECT SUM(CASE WHEN outcome='allow' THEN 1 ELSE 0 END) AS allow,SUM(CASE WHEN outcome='block' THEN 1 ELSE 0 END) AS block,SUM(CASE WHEN outcome='audit' THEN 1 ELSE 0 END) AS audit,SUM(CASE WHEN outcome='sanitize' THEN 1 ELSE 0 END) AS sanitize FROM selected",
+          "queryType": "table",
+          "timeColumns": []
+        }
+      ]
+    },
+    {
+      "id": 30,
+      "title": "Destinations  /  click to filter",
+      "type": "barchart",
+      "gridPos": {
+        "x": 0,
+        "y": 15,
+        "w": 12,
+        "h": 7
+      },
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "wolf-for-ai-sqlite"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#5794F2"
+          },
+          "min": 0,
+          "links": [
+            {
+              "title": "Filter this destination",
+              "url": "/d/${__dashboard.uid}?from=now-15m&to=now&refresh=5s&var-agent=${agent:percentencode}&var-instance=${instance:percentencode}&var-destination=${__data.fields[\"Destination\"]}",
+              "targetBlank": false
+            }
+          ],
+          "noValue": "Not recorded"
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "showValue": "always",
+        "groupWidth": 0.65,
+        "barWidth": 0.8,
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single"
+        },
+        "xField": "Destination"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "wolf-for-ai-sqlite"
+          },
+          "rawQueryText": "WITH public_decisions AS (SELECT ${instance:sqlstring} AS instance_id,\"timestamp\",\"record_id\",\"event_group_id\",\"agent_name\",\"runtime_vmid\",\"flow_direction\",\"flow_target\",\"transport\",\"route\",\"upstream_host\",\"destination_port\",\"request_id\",\"network_policy_id\",\"network_purpose\",\"model_protocol\",\"outcome\",\"blocked\",\"guardrail_id\",\"guardrail_type\",\"reason_code\" FROM \"${agent_table:raw}\" WHERE record_kind='public' AND EXISTS (SELECT 1 FROM agent_firewall_instances WHERE agent_name=${agent:sqlstring} AND instance_id=${instance:sqlstring} AND physical_table_name=${agent_table:sqlstring})), scoped AS (SELECT *,CAST(strftime('%s',timestamp) AS INTEGER) AS epoch FROM public_decisions WHERE instance_id IN (${instance:sqlstring}) AND (${destination:sqlstring}='' OR upstream_host=${destination:sqlstring})), selected AS (SELECT * FROM scoped WHERE epoch >= $__from/1000 AND epoch <= $__to/1000) SELECT COALESCE(upstream_host,'Not recorded') AS Destination,count(*) AS Decisions FROM selected GROUP BY upstream_host ORDER BY Decisions DESC LIMIT 8",
+          "queryText": "WITH public_decisions AS (SELECT ${instance:sqlstring} AS instance_id,\"timestamp\",\"record_id\",\"event_group_id\",\"agent_name\",\"runtime_vmid\",\"flow_direction\",\"flow_target\",\"transport\",\"route\",\"upstream_host\",\"destination_port\",\"request_id\",\"network_policy_id\",\"network_purpose\",\"model_protocol\",\"outcome\",\"blocked\",\"guardrail_id\",\"guardrail_type\",\"reason_code\" FROM \"${agent_table:raw}\" WHERE record_kind='public' AND EXISTS (SELECT 1 FROM agent_firewall_instances WHERE agent_name=${agent:sqlstring} AND instance_id=${instance:sqlstring} AND physical_table_name=${agent_table:sqlstring})), scoped AS (SELECT *,CAST(strftime('%s',timestamp) AS INTEGER) AS epoch FROM public_decisions WHERE instance_id IN (${instance:sqlstring}) AND (${destination:sqlstring}='' OR upstream_host=${destination:sqlstring})), selected AS (SELECT * FROM scoped WHERE epoch >= $__from/1000 AND epoch <= $__to/1000) SELECT COALESCE(upstream_host,'Not recorded') AS Destination,count(*) AS Decisions FROM selected GROUP BY upstream_host ORDER BY Decisions DESC LIMIT 8",
+          "queryType": "table",
+          "timeColumns": []
+        }
+      ]
+    },
+    {
+      "id": 31,
+      "title": "Protocols and traffic stages",
+      "type": "table",
+      "gridPos": {
+        "x": 12,
+        "y": 15,
+        "w": 12,
+        "h": 7
+      },
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "wolf-for-ai-sqlite"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Not recorded",
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "wolf-for-ai-sqlite"
+          },
+          "rawQueryText": "WITH public_decisions AS (SELECT ${instance:sqlstring} AS instance_id,\"timestamp\",\"record_id\",\"event_group_id\",\"agent_name\",\"runtime_vmid\",\"flow_direction\",\"flow_target\",\"transport\",\"route\",\"upstream_host\",\"destination_port\",\"request_id\",\"network_policy_id\",\"network_purpose\",\"model_protocol\",\"outcome\",\"blocked\",\"guardrail_id\",\"guardrail_type\",\"reason_code\" FROM \"${agent_table:raw}\" WHERE record_kind='public' AND EXISTS (SELECT 1 FROM agent_firewall_instances WHERE agent_name=${agent:sqlstring} AND instance_id=${instance:sqlstring} AND physical_table_name=${agent_table:sqlstring})), scoped AS (SELECT *,CAST(strftime('%s',timestamp) AS INTEGER) AS epoch FROM public_decisions WHERE instance_id IN (${instance:sqlstring}) AND (${destination:sqlstring}='' OR upstream_host=${destination:sqlstring})), selected AS (SELECT * FROM scoped WHERE epoch >= $__from/1000 AND epoch <= $__to/1000) SELECT COALESCE(model_protocol,'Not recorded / non-model') AS Protocol,flow_target AS Target,count(*) AS Decisions FROM selected GROUP BY model_protocol,flow_target ORDER BY Decisions DESC LIMIT 10",
+          "queryText": "WITH public_decisions AS (SELECT ${instance:sqlstring} AS instance_id,\"timestamp\",\"record_id\",\"event_group_id\",\"agent_name\",\"runtime_vmid\",\"flow_direction\",\"flow_target\",\"transport\",\"route\",\"upstream_host\",\"destination_port\",\"request_id\",\"network_policy_id\",\"network_purpose\",\"model_protocol\",\"outcome\",\"blocked\",\"guardrail_id\",\"guardrail_type\",\"reason_code\" FROM \"${agent_table:raw}\" WHERE record_kind='public' AND EXISTS (SELECT 1 FROM agent_firewall_instances WHERE agent_name=${agent:sqlstring} AND instance_id=${instance:sqlstring} AND physical_table_name=${agent_table:sqlstring})), scoped AS (SELECT *,CAST(strftime('%s',timestamp) AS INTEGER) AS epoch FROM public_decisions WHERE instance_id IN (${instance:sqlstring}) AND (${destination:sqlstring}='' OR upstream_host=${destination:sqlstring})), selected AS (SELECT * FROM scoped WHERE epoch >= $__from/1000 AND epoch <= $__to/1000) SELECT COALESCE(model_protocol,'Not recorded / non-model') AS Protocol,flow_target AS Target,count(*) AS Decisions FROM selected GROUP BY model_protocol,flow_target ORDER BY Decisions DESC LIMIT 10",
+          "queryType": "table",
+          "timeColumns": []
+        }
+      ]
+    },
+    {
+      "id": 40,
+      "title": "Recent public decisions  /  newest first",
+      "type": "table",
+      "gridPos": {
+        "x": 0,
+        "y": 22,
+        "w": 24,
+        "h": 10
+      },
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "wolf-for-ai-sqlite"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Not recorded",
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Decision"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "allow": {
+                        "text": "Allow",
+                        "color": "green"
+                      },
+                      "block": {
+                        "text": "Block",
+                        "color": "red"
+                      },
+                      "audit": {
+                        "text": "Audit",
+                        "color": "orange"
+                      },
+                      "sanitize": {
+                        "text": "Sanitize",
+                        "color": "blue"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 95
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Destination"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Filter this destination",
+                    "url": "/d/${__dashboard.uid}?from=now-15m&to=now&refresh=5s&var-agent=${agent:percentencode}&var-instance=${instance:percentencode}&var-destination=${__value.raw}",
+                    "targetBlank": false
+                  }
+                ]
+              },
+              {
+                "id": "custom.width",
+                "value": 220
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeAsLocal"
+              },
+              {
+                "id": "custom.width",
+                "value": 180
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Reason"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 250
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": [
+          {
+            "displayName": "Time",
+            "desc": true
+          }
+        ],
+        "footer": {
+          "show": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "wolf-for-ai-sqlite"
+          },
+          "rawQueryText": "WITH public_decisions AS (SELECT ${instance:sqlstring} AS instance_id,\"timestamp\",\"record_id\",\"event_group_id\",\"agent_name\",\"runtime_vmid\",\"flow_direction\",\"flow_target\",\"transport\",\"route\",\"upstream_host\",\"destination_port\",\"request_id\",\"network_policy_id\",\"network_purpose\",\"model_protocol\",\"outcome\",\"blocked\",\"guardrail_id\",\"guardrail_type\",\"reason_code\" FROM \"${agent_table:raw}\" WHERE record_kind='public' AND EXISTS (SELECT 1 FROM agent_firewall_instances WHERE agent_name=${agent:sqlstring} AND instance_id=${instance:sqlstring} AND physical_table_name=${agent_table:sqlstring})), scoped AS (SELECT *,CAST(strftime('%s',timestamp) AS INTEGER) AS epoch FROM public_decisions WHERE instance_id IN (${instance:sqlstring}) AND (${destination:sqlstring}='' OR upstream_host=${destination:sqlstring})), selected AS (SELECT * FROM scoped WHERE epoch >= $__from/1000 AND epoch <= $__to/1000) SELECT timestamp AS Time,outcome AS Decision,upstream_host AS Destination,flow_target AS Target,model_protocol AS Protocol,reason_code AS Reason,guardrail_id AS Guardrail,runtime_vmid AS \"Runtime VMID\",record_id AS \"Event ID\",instance_id AS Instance FROM selected ORDER BY epoch DESC,record_id DESC LIMIT 50",
+          "queryText": "WITH public_decisions AS (SELECT ${instance:sqlstring} AS instance_id,\"timestamp\",\"record_id\",\"event_group_id\",\"agent_name\",\"runtime_vmid\",\"flow_direction\",\"flow_target\",\"transport\",\"route\",\"upstream_host\",\"destination_port\",\"request_id\",\"network_policy_id\",\"network_purpose\",\"model_protocol\",\"outcome\",\"blocked\",\"guardrail_id\",\"guardrail_type\",\"reason_code\" FROM \"${agent_table:raw}\" WHERE record_kind='public' AND EXISTS (SELECT 1 FROM agent_firewall_instances WHERE agent_name=${agent:sqlstring} AND instance_id=${instance:sqlstring} AND physical_table_name=${agent_table:sqlstring})), scoped AS (SELECT *,CAST(strftime('%s',timestamp) AS INTEGER) AS epoch FROM public_decisions WHERE instance_id IN (${instance:sqlstring}) AND (${destination:sqlstring}='' OR upstream_host=${destination:sqlstring})), selected AS (SELECT * FROM scoped WHERE epoch >= $__from/1000 AND epoch <= $__to/1000) SELECT timestamp AS Time,outcome AS Decision,upstream_host AS Destination,flow_target AS Target,model_protocol AS Protocol,reason_code AS Reason,guardrail_id AS Guardrail,runtime_vmid AS \"Runtime VMID\",record_id AS \"Event ID\",instance_id AS Instance FROM selected ORDER BY epoch DESC,record_id DESC LIMIT 50",
+          "queryType": "table",
+          "timeColumns": [
+            "Time"
+          ]
+        }
+      ],
+      "description": "Public decision metadata only. Several decisions can describe one request. Destination links filter this dashboard."
+    },
+    {
+      "id": 41,
+      "title": "micro-VM identity  /  retained instance mapping",
+      "type": "table",
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 24,
+        "h": 5
+      },
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "wolf-for-ai-sqlite"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Not recorded"
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "wolf-for-ai-sqlite"
+          },
+          "rawQueryText": "WITH public_decisions AS (SELECT ${instance:sqlstring} AS instance_id,\"timestamp\",\"record_id\",\"event_group_id\",\"agent_name\",\"runtime_vmid\",\"flow_direction\",\"flow_target\",\"transport\",\"route\",\"upstream_host\",\"destination_port\",\"request_id\",\"network_policy_id\",\"network_purpose\",\"model_protocol\",\"outcome\",\"blocked\",\"guardrail_id\",\"guardrail_type\",\"reason_code\" FROM \"${agent_table:raw}\" WHERE record_kind='public' AND EXISTS (SELECT 1 FROM agent_firewall_instances WHERE agent_name=${agent:sqlstring} AND instance_id=${instance:sqlstring} AND physical_table_name=${agent_table:sqlstring})), scoped AS (SELECT *,CAST(strftime('%s',timestamp) AS INTEGER) AS epoch FROM public_decisions WHERE instance_id IN (${instance:sqlstring}) AND (${destination:sqlstring}='' OR upstream_host=${destination:sqlstring})), selected AS (SELECT * FROM scoped WHERE epoch >= $__from/1000 AND epoch <= $__to/1000) SELECT instance_id AS Instance,initial_vmid AS \"Initial VMID\",current_runtime_vmid AS \"Runtime VMID\",lifecycle_state AS \"Registry state\",table_schema_version AS \"Table schema\" FROM agent_firewall_instances WHERE agent_name=${agent:sqlstring} AND instance_id=${instance:sqlstring} AND physical_table_name=${agent_table:sqlstring} ORDER BY created_at DESC",
+          "queryText": "WITH public_decisions AS (SELECT ${instance:sqlstring} AS instance_id,\"timestamp\",\"record_id\",\"event_group_id\",\"agent_name\",\"runtime_vmid\",\"flow_direction\",\"flow_target\",\"transport\",\"route\",\"upstream_host\",\"destination_port\",\"request_id\",\"network_policy_id\",\"network_purpose\",\"model_protocol\",\"outcome\",\"blocked\",\"guardrail_id\",\"guardrail_type\",\"reason_code\" FROM \"${agent_table:raw}\" WHERE record_kind='public' AND EXISTS (SELECT 1 FROM agent_firewall_instances WHERE agent_name=${agent:sqlstring} AND instance_id=${instance:sqlstring} AND physical_table_name=${agent_table:sqlstring})), scoped AS (SELECT *,CAST(strftime('%s',timestamp) AS INTEGER) AS epoch FROM public_decisions WHERE instance_id IN (${instance:sqlstring}) AND (${destination:sqlstring}='' OR upstream_host=${destination:sqlstring})), selected AS (SELECT * FROM scoped WHERE epoch >= $__from/1000 AND epoch <= $__to/1000) SELECT instance_id AS Instance,initial_vmid AS \"Initial VMID\",current_runtime_vmid AS \"Runtime VMID\",lifecycle_state AS \"Registry state\",table_schema_version AS \"Table schema\" FROM agent_firewall_instances WHERE agent_name=${agent:sqlstring} AND instance_id=${instance:sqlstring} AND physical_table_name=${agent_table:sqlstring} ORDER BY created_at DESC",
+          "queryType": "table",
+          "timeColumns": []
+        }
+      ]
+    }
+  ],
+  "links": [
+    {
+      "title": "Clear destination filter",
+      "url": "/d/${__dashboard.uid}?from=now-15m&to=now&refresh=5s&var-agent=${agent:percentencode}&var-instance=${instance:percentencode}&var-destination=",
+      "type": "link",
+      "targetBlank": false
+    }
+  ],
+  "uid": "wolf-for-ai-agent-activity"
+}

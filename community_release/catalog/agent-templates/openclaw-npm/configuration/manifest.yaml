@@ -1,0 +1,35 @@
+# Copyright (c) 2026 HP Development Company, L.P.
+# SPDX-License-Identifier: MIT
+version: 1
+name: openclaw-defaults
+description: >
+  Non-secret template defaults for OpenClaw. Pre-seeds a comprehensive, schema-valid
+  `~/.openclaw/openclaw.json` via create-if-missing: `agents.defaults.workspace` and a
+  loopback-only `gateway.bind`/`gateway.mode: "local"` (so a Gateway can still boot headless if
+  the user later starts one manually), plus every other documented config root --
+  `agents.entries`, `models`, `auth`, `tools`, `skills`, `plugins`, `mcp.servers`, `browser`,
+  `channels`, `hooks`, `cron`, `secrets`, `logging`, and `diagnostics` -- present as empty/neutral
+  containers so a user can see and extend every changeable area without HP Wolf for AI Community Edition guessing an enum
+  value (e.g. `tools.profile`, `agents.defaults.model`) it cannot confirm against the installed
+  release; see `configuration/README.md` for those. Never overwrites an existing config
+  (HP Wolf for AI Community Edition-authored or user-edited). Transferred to the micro-VM over SFTP only, before the harness is
+  ever launched -- no guest Python dependency for the file itself. Two configuration scripts run
+  after install and after every configuration apply, for operations that cannot be represented as
+  a static file transfer: `root-setup.sh` (as root) makes OpenClaw's legacy
+  `/root/.openclaw/npm/projects` location traversable (traversal only), which its plugin-recovery
+  scan otherwise crashes on with EACCES; `configure-openclaw.py` (as the desktop user) disables a
+  conflicting systemd Gateway service, fills `models.providers` from the model catalogues of
+  the installed release's bundled provider plugins, and patches the 2026.12.1 bundles so the
+  GitHub Copilot and OpenAI device-code sign-ins accept the agent firewall's synthetic
+  (198.18.0.0/15) DNS answers. Both scripts are best-effort.
+files:
+  - source: openclaw.default.json
+    destination: .openclaw/openclaw.json
+    mode: "0600"
+    policy: create-if-missing
+scripts:
+  - source: root-setup.sh
+    interpreter: sh
+    run-as: root
+  - source: configure-openclaw.py
+    interpreter: python3

@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sail-example-prompt-guard"
+version = "0.1.0"
+description = "Example HP Wolf for AI Community Edition agent-firewall guardrail: prompt-injection classification with Prompt Guard 2"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    # The guardrail API it implements; 'sail addons' checks this against the installed HP Wolf for AI Community Edition.
+    "hp-sail>=0.3",
+    # transformers declares the huggingface_hub it needs; its 'torch' extra adds torch.
+    "transformers[torch]>=4.57,<6",
+]
+
+[project.entry-points."sail.agent_firewall.guardrails"]
+prompt-guard = "sail_example_prompt_guard:PromptGuardGuardrail"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.uv]
+# Rebuild when the source changes, not only pyproject.toml, after an edit and 'sail addons --install'.
+cache-keys = [{ file = "pyproject.toml" }, { file = "src/**/*.py" }]

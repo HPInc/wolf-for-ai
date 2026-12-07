@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sail-example-presidio-pii"
+version = "0.1.0"
+description = "Example HP Wolf for AI Community Edition agent-firewall guardrail: PII detection and redaction with Presidio and a transformers NER model"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    # The guardrail API it implements; 'sail addons' checks this against the installed HP Wolf for AI Community Edition.
+    "hp-sail>=0.3",
+    # Part of HP Wolf for AI Community Edition already: resolved to HP Wolf for AI Community Edition's own version.
+    "presidio-analyzer>=2.2,<3",
+    # Presidio's transformers engine runs the model as a spaCy pipe from this package.
+    "spacy-huggingface-pipelines>=0.0.4",
+    "transformers[torch]>=4.57,<6",
+    # spaCy tokenizes the text for the transformers model. Installed here so that Presidio never
+    # downloads it when the firewall starts.
+    "en_core_web_sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl",
+]
+
+[project.entry-points."sail.agent_firewall.guardrails"]
+presidio-pii = "sail_example_presidio_pii:PresidioPiiGuardrail"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.uv]
+# Rebuild when the source changes, not only pyproject.toml, after an edit and 'sail addons --install'.
+cache-keys = [{ file = "pyproject.toml" }, { file = "src/**/*.py" }]

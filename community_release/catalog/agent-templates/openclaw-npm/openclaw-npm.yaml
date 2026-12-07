@@ -1,0 +1,44 @@
+# Copyright (c) 2026 HP Development Company, L.P.
+# SPDX-License-Identifier: MIT
+version: 1
+template-id: openclaw-npm
+display-name: "OpenClaw"
+description: >
+  Installs OpenClaw through npm into a dedicated Debian/XFCE micro-VM and launches it directly into its
+  local embedded chat TUI (`install.args: [tui, "--local"]`), with no separate `openclaw gateway`
+  daemon. This template pairs `openclaw@2026.12.1` with Node.js 24.22.2. GitHub Copilot and
+  OpenAI device-code sign-in work with the default `template/audit-only` agent firewall.
+  When updating OpenClaw, verify the package, Node version, Node path in `entry-point`, bundled
+  model catalog, and device-code sign-in patch together. The bundled
+  `configuration/manifest.yaml` transfers a minimal, non-secret `openclaw.json` default directly
+  over SFTP (create-if-missing; fields confirmed against the current upstream
+  `GatewayConfigSchema`/`agents.defaults.workspace`) and declares two configuration scripts for
+  operations that cannot be represented as a static file transfer: making a root-owned legacy
+  plugin directory traversable, disabling a conflicting systemd Gateway service, listing the
+  bundled provider plugins' models so `/models` works before sign-in, and applying
+  device-code compatibility patches to supported bundles. `python3` is a
+  prerequisite because one of those scripts is Python. See configuration/README.md for details.
+install:
+  method: npm
+  package: "openclaw@2026.12.1"
+  # node-version installs into the user-owned portable Node prefix, so bin links land there.
+  entry-point: "$HOME/.local/sail-node-24.22.2/bin/openclaw"
+  args:
+    - tui
+    - "--local"
+  # npm 12 blocks lifecycle scripts by default; openclaw refuses to start until its
+  # postinstall (bundled plugin setup) has run.
+  allowed-install-scripts:
+    - openclaw
+    - "@google/genai"
+    - protobufjs
+    - esbuild
+  # OpenClaw warns below 24.22.1, the Node security release that distrusts compromised CA keys.
+  node-version: "24.22.2"
+  env:
+    OPENCLAW_STATE_DIR: "$HOME/.openclaw"
+    OPENCLAW_NO_AUTO_UPDATE: "1"
+prerequisites:
+  - python3
+window:
+  title-format: "{display_name} - {agent_name}"

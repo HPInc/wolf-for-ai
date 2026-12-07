@@ -1,0 +1,5 @@
+#!/bin/sh
+# Copyright (c) 2026 HP Development Company, L.P.
+# SPDX-License-Identifier: MIT
+# Runs new_crew.py with the CrewAI tool environment's Python, which provides httpx and crewai_cli.
+exec "$HOME/.local/share/uv/tools/crewai/bin/python" "$HOME/.local/share/sail-crewai/new_crew.py" "$@"

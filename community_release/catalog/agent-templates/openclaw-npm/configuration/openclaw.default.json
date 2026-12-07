@@ -1,0 +1,45 @@
+{
+  "gateway": {
+    "mode": "local",
+    "bind": "loopback"
+  },
+  "agents": {
+    "defaults": {
+      "workspace": "~/.openclaw/workspace",
+      "skills": []
+    },
+    "entries": {}
+  },
+  "models": {},
+  "auth": {
+    "profiles": {},
+    "order": {}
+  },
+  "tools": {
+    "allow": [],
+    "deny": [],
+    "byProvider": {},
+    "toolsBySender": {}
+  },
+  "skills": {
+    "allowBundled": [],
+    "entries": {}
+  },
+  "plugins": {
+    "allow": [],
+    "deny": [],
+    "entries": {}
+  },
+  "mcp": {
+    "servers": {}
+  },
+  "browser": {
+    "enabled": false
+  },
+  "channels": {},
+  "hooks": {},
+  "cron": {},
+  "secrets": {},
+  "logging": {},
+  "diagnostics": {}
+}

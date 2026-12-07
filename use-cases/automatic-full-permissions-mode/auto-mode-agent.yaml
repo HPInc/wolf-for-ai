@@ -1,0 +1,15 @@
+# Copyright (c) 2026 HP Development Company, L.P.
+# SPDX-License-Identifier: MIT
+version: 1
+agent-name: auto-mode-agent
+display-name: Automatic Mode Agent
+description: "Contained micro-VM for unattended automatic-mode runs under strict firewall boundaries"
+memory-mb: 4096
+vm-border-color: red
+clipboard-filter: sail.clipboard.filters.deny_all
+agent-folder-default: /home/bromine/workspace
+agent-install:
+  template: template/opencode-npm
+agent-firewall:
+  templates:
+    - local/auto-mode-scoped

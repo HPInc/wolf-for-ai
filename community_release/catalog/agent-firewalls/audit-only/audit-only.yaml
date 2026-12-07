@@ -1,0 +1,27 @@
+# Copyright (c) 2026 HP Development Company, L.P.
+# SPDX-License-Identifier: MIT
+#
+version: 3
+description: "Blocks nothing on the internet, but logs what it would block"
+agent-firewall:
+  id: audit-only
+  # Audit-only mode. Traffic to a switched-on scope that would be
+  # blocked is logged with outcome `audit` (and its destination_scope) and allowed through; while
+  # any switch is on, guardrail and other content decisions are audited too. Bridge authentication
+  # is always enforced. Scopes are decided by the address actually connected to:
+  #   internet   -- publicly routable addresses
+  #   internal   -- private/LAN addresses (RFC 1918, CGNAT, IPv6 ULA, corporate split-DNS hosts)
+  #   host-local -- the Windows host itself: loopback, link-local (incl. 169.254.169.254), multicast.
+  #                 Switching this on lets the guest reach host services such as other micro-VMs' debug
+  #                 SSH ports and the log store.
+  audit-only:
+    internet: true
+    internal: false
+    host-local: false
+  tls-interception:
+    enabled: true
+  routing:
+    opaque-body-action: audit
+  egress-policies: []
+  # Every other setting (logging, limits, guardrails, pipelines) comes from
+  # the common agent-firewall.yaml.
