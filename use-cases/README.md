@@ -16,6 +16,7 @@ Choose an example to see how to set up an agent, configure its firewall, and che
 | [Agents for beginners and educators](./agents-for-beginners-and-educators/README.md) | Send a first prompt and read the firewall decision. | [`agent-firewall.yaml`](./agents-for-beginners-and-educators/agent-firewall.yaml), [`beginner-agent.yaml`](./agents-for-beginners-and-educators/beginner-agent.yaml) |
 | [Testing guardrails](./testing-guardrails/README.md) | Compare guardrail decisions on synthetic inputs. | [`agent-firewall.yaml`](./testing-guardrails/agent-firewall.yaml), [`guardrail-lab.yaml`](./testing-guardrails/guardrail-lab.yaml), [`guardrails/keyword-check/`](./testing-guardrails/guardrails/keyword-check/) |
 | [Processing untrusted external files](./untrusted-external-files/README.md) | Extract information from sample documents in a separate micro-VM. | [`agent-firewall.yaml`](./untrusted-external-files/agent-firewall.yaml), [`external-file-review.yaml`](./untrusted-external-files/external-file-review.yaml) |
+| [Local guardrails for personal data, prompt attacks and shell commands](./patronus-local-guardrails/README.md) | Mask personal data and block prompt attacks, harmful content and dangerous shell commands with local ML guardrails. | [`agent-firewall.yaml`](./patronus-local-guardrails/agent-firewall.yaml), [`patronus-agent.yaml`](./patronus-local-guardrails/patronus-agent.yaml) |
 
 ## How to use these examples
 
